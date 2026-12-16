@@ -13,6 +13,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -562,4 +563,60 @@ fun shortLeft(ms: Long): String {
     if (m < 60) return "${m}m"
     val h = m / 60
     return if (h >= 10) "${h}h" else "${h}h %02dm".format(m % 60)
+}
+
+// ------------------------------------------------------------ color tiles
+
+/** Pastel tile colors. Text on them is always dark, in light and dark mode. */
+object Tiles {
+    val mint = Color(0xFF9DF3DA)
+    val violet = Color(0xFFCBBEFF)
+    val lemon = Color(0xFFFFE883)
+    val coral = Color(0xFFFFC2A0)
+    val blue = Color(0xFFA8DDFF)
+    val pink = Color(0xFFFFB3CC)
+}
+
+class TileSpec(val title: String, val sub: String?, val icon: Ico, val bg: Color, val selected: Boolean = false, val wide: Boolean = false, val onClick: () -> Unit)
+
+/** A colored tile with an icon, a title and a short line under it. */
+@Composable
+fun ColorTile(t: TileSpec, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(22.dp)
+    Column(
+        modifier.clip(shape).background(t.bg)
+            .then(if (t.selected) Modifier.border(2.5.dp, Brand.onHero, shape) else Modifier)
+            .tap(label = t.title, scaleTo = 0.97f, onClick = t.onClick)
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.55f)), contentAlignment = Alignment.Center) {
+            AskIcon(t.icon, Brand.onHero, 18.dp)
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Txt(t.title, 15, FontWeight.Bold, Brand.onHero, maxLines = 1)
+            if (t.sub != null) Txt(t.sub, 12, color = Brand.onHeroMuted, maxLines = 2)
+        }
+    }
+}
+
+/** Tiles two to a row; a wide tile takes a whole row. */
+@Composable
+fun TileGrid(tiles: List<TileSpec>) {
+    val rows = mutableListOf<List<TileSpec>>()
+    var pending: TileSpec? = null
+    for (t in tiles) {
+        if (t.wide) { pending?.let { rows += listOf(it); pending = null }; rows += listOf(t) }
+        else if (pending == null) pending = t
+        else { rows += listOf(pending!!, t); pending = null }
+    }
+    pending?.let { rows += listOf(it) }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        for (row in rows) {
+            Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                for (t in row) ColorTile(t, Modifier.weight(1f).fillMaxHeight())
+                if (row.size == 1 && !row[0].wide) Box(Modifier.weight(1f))
+            }
+        }
+    }
 }

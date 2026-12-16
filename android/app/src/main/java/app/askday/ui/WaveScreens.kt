@@ -231,7 +231,8 @@ fun DuoScreen(duoId: String) {
 /** Compliment poll, plans, event, the group's own reactions and the album, on the group's Play tab. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun PlayExtras(g: GroupRec) {
+/** One Play section: "poll" (the compliment poll hero), "event", "plans" or "reactions". */
+fun PlayExtras(g: GroupRec, section: String) {
     val c = colors
     val db = LocalDB.current
     val now = rememberNow(30_000)
@@ -241,31 +242,34 @@ fun PlayExtras(g: GroupRec) {
     val me = db.me ?: ""
 
     // Compliment poll
-    if (poll != null) {
-        AskCard(gap = 10.dp, border = c.goldLine) {
+    if (section == "poll" && poll != null) {
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Brand.violet).padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AskIcon(Ico.Heart, c.goldInk, 18.dp, filled = true)
-                Label("Compliment poll · anonymous")
+                AskIcon(Ico.Heart, Brand.onHero, 18.dp, filled = true)
+                Label("Today’s compliment poll · anonymous", Brand.onHero)
             }
-            Display(poll.question, 22)
+            Display(poll.question, 24, Brand.onHero)
             if (!poll.votes.containsKey(me)) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (m in g.memberIds.filter { it != me }) {
                         val p = db.person(m)
                         Row(
-                            Modifier.clip(CircleShape).background(c.surface).border(1.5.dp, c.line2, CircleShape)
+                            Modifier.clip(CircleShape).background(Color.White)
                                 .tap(label = p?.name) { act { Waves.voteCompliment(it, g.id, poll.id, m) }; Services.log("compliment_vote") }
                                 .padding(start = 6.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) { Avatar(m, p?.name, p?.photo, 28.dp); Txt(p?.name ?: "", 14, FontWeight.Bold) }
+                        ) { Avatar(m, p?.name, p?.photo, 28.dp); Txt(p?.name ?: "", 14, FontWeight.Bold, Brand.onHero) }
                     }
                 }
             } else {
                 val picked = Waves.pickedMe(db, poll)
-                Txt(if (picked.isEmpty()) "Nobody picked you yet today. Check back later." else "${picked.size} ${if (picked.size == 1) "person" else "people"} picked you!", 16, FontWeight.Bold, c.goldInk)
-                for (h in poll.hintsSeen) Txt("Hint: their name starts with “${db.person(h)?.name?.firstOrNull() ?: '?'}”", 14, color = c.muted)
-                if (picked.any { it !in poll.hintsSeen }) AskButton("Reveal a hint", style = BtnStyle.Soft) { act { Waves.revealHint(it, g.id, poll.id) } }
+                Txt(if (picked.isEmpty()) "Nobody picked you yet today. Check back later." else "${picked.size} ${if (picked.size == 1) "person" else "people"} picked you!", 17, FontWeight.Bold, Brand.onHero)
+                for (h in poll.hintsSeen) Txt("Hint: their name starts with “${db.person(h)?.name?.firstOrNull() ?: '?'}”", 14, color = Brand.onHeroMuted)
+                if (picked.any { it !in poll.hintsSeen }) AskButton("Reveal a hint") { act { Waves.revealHint(it, g.id, poll.id) } }
             }
         }
     }
@@ -276,7 +280,7 @@ fun PlayExtras(g: GroupRec) {
     val eventPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) savePhoto(context, uri, "event-${System.currentTimeMillis()}")?.let { path -> act { it.events[g.id]?.photos?.add(path) } }
     }
-    AskCard(gap = 10.dp) {
+    if (section == "event") AskCard(gap = 10.dp) {
         Label(if (event != null) "Event today" else "Event mode")
         if (event == null) {
             Txt("A trip, a wedding, a fest? Start a one-day event and collect everyone’s photos in one place.", 14, color = c.muted, lineHeight = 20.sp)
@@ -293,7 +297,7 @@ fun PlayExtras(g: GroupRec) {
     var planTitle by remember { mutableStateOf("") }
     val planOptions = remember { mutableStateListOf("", "") }
     var planError by remember { mutableStateOf<String?>(null) }
-    AskCard(gap = 10.dp) {
+    if (section == "plans") AskCard(gap = 10.dp) {
         Label("Plans")
         for (plan in db.plans[g.id].orEmpty().sortedByDescending { it.createdAt }) {
             Txt(plan.title, 16, FontWeight.Bold)
@@ -328,7 +332,7 @@ fun PlayExtras(g: GroupRec) {
     // Group reactions
     var reaction by remember { mutableStateOf("") }
     var reactionError by remember { mutableStateOf<String?>(null) }
-    AskCard(gap = 10.dp) {
+    if (section == "reactions") AskCard(gap = 10.dp) {
         Label("Your group’s own reactions")
         val list = db.customReactions[g.id].orEmpty()
         if (list.isEmpty()) Txt("Add up to 3 inside-joke reactions. They appear under every answer in this group.", 14, color = c.muted, lineHeight = 20.sp)
@@ -343,7 +347,6 @@ fun PlayExtras(g: GroupRec) {
         }
     }
 
-    AskButton("Group album · ${Waves.album(db, g.id).size} photos", style = BtnStyle.Outline, icon = Ico.Camera) { Nav.push(Route.Album(g.id)) }
 }
 
 @Composable
@@ -506,73 +509,36 @@ fun SongPicker(onPick: (String) -> Unit) {
 
 // ==================================================================== me
 
-/** Level, season, status and links to the memory features, on the Me tab. */
+/** Season, status and the online switch, on the Me tab. */
 @Composable
 fun MeExtras() {
     val c = colors
     val db = LocalDB.current
-    val now = System.currentTimeMillis()
-    val xp = Waves.xp(db)
-    val season = Waves.season(now)
+    val season = Waves.season(System.currentTimeMillis())
     var status by remember { mutableStateOf(db.status ?: "") }
-    AskCard(gap = 10.dp) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.size(52.dp).clip(CircleShape).background(Brand.hero), contentAlignment = Alignment.Center) { Display("${Waves.level(xp)}", 22, Brand.onHero) }
-            Column(Modifier.weight(1f)) {
-                Txt("Level ${Waves.level(xp)}", 16, FontWeight.Bold)
-                Txt("$xp XP · ${100 - xp % 100} to the next level", 13, color = c.muted)
-            }
-        }
-        Box(Modifier.fillMaxWidth().height(10.dp).clip(CircleShape).background(c.chip)) {
-            Box(Modifier.fillMaxWidth(Waves.levelProgress(xp)).fillMaxHeight().clip(CircleShape).background(Brand.hero))
-        }
-    }
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Brand.sun).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(c.goldBg).border(1.dp, c.goldLine, RoundedCornerShape(20.dp)).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Label("This month’s season", Brand.onHero.copy(alpha = 0.9f))
-            Txt(season.name, 17, FontWeight.Bold, Brand.onHero)
-            Txt("${season.blurb} Featured pack: ${season.pack}.", 13, color = Brand.onHero.copy(alpha = 0.92f))
+            Label("This month’s season", c.goldInk)
+            Txt(season.name, 17, FontWeight.Bold)
+            Txt("${season.blurb} Featured pack: ${season.pack}.", 13, color = c.muted)
         }
     }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    AskCard(gap = 12.dp) {
         Txt("Your status", 14, FontWeight.Bold)
         AskField(status, { status = it.take(60); val v = status; act { d -> d.status = v.ifBlank { null } } }, "Currently… studying for exams", textSize = 15)
-    }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Txt("Show when I’m online", 15, FontWeight.Medium)
-            Txt("Friends see “Online now” or when you were last active.", 12, color = c.muted)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Txt("Show when I’m online", 15, FontWeight.Medium)
+                Txt("Friends see “Online now” or when you were last active.", 12, color = c.muted)
+            }
+            AskToggle(db.showOnline, "Show when I’m online") { on ->
+                act { it.showOnline = on }
+                app.askday.services.FriendsCloud.setShowOnline(on)
+            }
         }
-        AskToggle(db.showOnline, "Show when I’m online") { on ->
-            act { it.showOnline = on }
-            app.askday.services.FriendsCloud.setShowOnline(on)
-        }
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        MeLink("Insights", Ico.Spark, Route.Insights, Modifier.weight(1f))
-        MeLink("Time capsule", Ico.Clock, Route.Capsule, Modifier.weight(1f))
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        MeLink("Year in Askday", Ico.Story, Route.Year, Modifier.weight(1f))
-        val context = LocalContext.current
-        Row(
-            Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(16.dp)).background(c.surface).border(1.dp, c.line, RoundedCornerShape(16.dp))
-                .tap { exportBook(context, db) }.padding(horizontal = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) { AskIcon(Ico.Send, Brand.accent, 18.dp); Txt("Make a book", 15, FontWeight.Bold) }
     }
 }
 
-@Composable
-private fun MeLink(label: String, icon: Ico, route: Route, modifier: Modifier) {
-    val c = colors
-    Row(
-        modifier.height(52.dp).clip(RoundedCornerShape(16.dp)).background(c.surface).border(1.dp, c.line, RoundedCornerShape(16.dp)).tap { Nav.push(route) }.padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) { AskIcon(icon, Brand.accent, 18.dp); Txt(label, 15, FontWeight.Bold) }
-}
 
 /** A small banner for this month's season, on Today. */
 @Composable

@@ -359,36 +359,64 @@ fun DoodleScreen() {
 fun PlayView(g: GroupRec) {
     val c = colors
     val db = LocalDB.current
+    val now = rememberNow(30_000)
     val trivia = Rituals.trivia(db, g.id)
     val guesses = Rituals.guessScores(db, g.id)
+    val plan = db.plans[g.id].orEmpty().maxByOrNull { it.createdAt }
+    val event = app.askday.data.Waves.activeEvent(db, g.id, now)
+    val reactions = db.customReactions[g.id].orEmpty()
+    var open by rememberSaveable(g.id) { mutableStateOf<String?>(null) }
+    fun toggle(id: String) { open = if (open == id) null else id }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        AskCard(gap = 10.dp) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                GradientBox(Modifier.size(44.dp), RoundedCornerShape(14.dp)) { AskIcon(Ico.Brain, Brand.onHero, 22.dp, modifier = Modifier.align(Alignment.Center)) }
-                Column(Modifier.weight(1f)) {
-                    Txt("Group trivia", 16, FontWeight.Bold)
-                    Txt(if (trivia.isEmpty()) "Answer a few days of questions to unlock trivia about your group." else "${trivia.size} questions about what your group said. Best: ${db.trivia[g.id] ?: 0}", 13, color = c.muted, lineHeight = 18.sp)
+        PlayExtras(g, "poll")
+        TileGrid(
+            listOf(
+                TileSpec(
+                    "Group trivia",
+                    if (trivia.isEmpty()) "Unlocks after a few days" else "${trivia.size} questions · best ${db.trivia[g.id] ?: 0}",
+                    Ico.Brain, Tiles.mint, open == "trivia",
+                ) { if (trivia.isNotEmpty()) Nav.push(Route.Trivia(g.id)) else toggle("trivia") },
+                TileSpec(
+                    "Guess the group",
+                    guesses.firstOrNull()?.let { (uid, n) -> "${if (uid == db.me) "You lead" else (db.person(uid)?.name ?: "Friend") + " leads"}: $n right" } ?: "No right guesses yet",
+                    Ico.Crown, Tiles.lemon, open == "guess",
+                ) { toggle("guess") },
+                TileSpec(
+                    "Plans",
+                    plan?.let { "${it.title} · ${it.votes.size} vote${if (it.votes.size == 1) "" else "s"}" } ?: "Make a plan together",
+                    Ico.Flag, Tiles.coral, open == "plans",
+                ) { toggle("plans") },
+                TileSpec("Event mode", event?.let { "${it.name} · ${it.photos.size} photos" } ?: "Start a one-day event", Ico.Camera, Tiles.blue, open == "event") { toggle("event") },
+                TileSpec(
+                    "Custom reactions",
+                    if (reactions.isEmpty()) "Your group’s own three, under every answer" else reactions.joinToString(" · "),
+                    Ico.Laugh, Tiles.pink, open == "reactions", wide = true,
+                ) { toggle("reactions") },
+            ),
+        )
+        when (open) {
+            "trivia" -> AskCard(gap = 8.dp) {
+                Txt("Group trivia", 16, FontWeight.Bold)
+                Txt("Answer a few days of questions to unlock trivia about what your group said.", 14, color = c.muted, lineHeight = 20.sp)
+            }
+            "guess" -> AskCard(gap = 10.dp) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AskIcon(Ico.Crown, c.goldInk, 18.dp)
+                    Txt("Knows the group best", 15, FontWeight.Bold)
+                }
+                Txt("Guess the group’s top pick when you vote on a poll. Right guesses score here.", 13, color = c.muted, lineHeight = 18.sp)
+                if (guesses.isEmpty()) Txt("No correct guesses yet.", 14, color = c.muted)
+                guesses.take(5).forEachIndexed { i, (uid, n) ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Txt("${i + 1}", 14, FontWeight.Bold, if (i == 0) c.goldInk else c.muted, tabular = true)
+                        Avatar(uid, db.person(uid)?.name, db.person(uid)?.photo, 30.dp)
+                        Txt(if (uid == db.me) "You" else db.person(uid)?.name ?: "Friend", 15, FontWeight.Bold, modifier = Modifier.weight(1f))
+                        Txt("$n right", 13, FontWeight.Bold, c.muted, tabular = true)
+                    }
                 }
             }
-            if (trivia.isNotEmpty()) AskButton("Play trivia", style = BtnStyle.Hero) { Nav.push(Route.Trivia(g.id)) }
+            "plans", "event", "reactions" -> PlayExtras(g, open!!)
         }
-        AskCard(gap = 10.dp) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AskIcon(Ico.Crown, c.goldInk, 18.dp)
-                Txt("Knows the group best", 15, FontWeight.Bold)
-            }
-            Txt("Guess the group’s top pick when you vote on a poll. Right guesses score here.", 13, color = c.muted, lineHeight = 18.sp)
-            if (guesses.isEmpty()) Txt("No correct guesses yet.", 14, color = c.muted)
-            guesses.take(5).forEachIndexed { i, (uid, n) ->
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Txt("${i + 1}", 14, FontWeight.Bold, if (i == 0) c.goldInk else c.muted, tabular = true)
-                    Avatar(uid, db.person(uid)?.name, db.person(uid)?.photo, 30.dp)
-                    Txt(if (uid == db.me) "You" else db.person(uid)?.name ?: "Friend", 15, FontWeight.Bold, modifier = Modifier.weight(1f))
-                    Txt("$n right", 13, FontWeight.Bold, c.muted, tabular = true)
-                }
-            }
-        }
-        PlayExtras(g)
     }
 }
 

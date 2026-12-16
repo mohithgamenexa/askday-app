@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -180,58 +181,58 @@ fun ProfileScreen() {
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 130.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
+            // Header
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Box(Modifier.clip(CircleShape).background(Brand.hero).padding(3.dp)) { Avatar(p.id, p.name, p.photo, 70.dp) }
-                Column(Modifier.weight(1f)) {
-                    Display(p.name, 28, maxLines = 1)
-                    Txt((p.username?.let { "@$it · " } ?: "") + (if (app.askday.services.PhoneAuth.isGuest) "Guest · " else "") + "Joined " + SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(Date(p.createdAt)), 14, color = c.muted)
+                Box(Modifier.clip(CircleShape).background(Brand.mint).padding(3.dp)) {
+                    Box(Modifier.clip(CircleShape).background(c.bg).padding(2.dp)) { Avatar(p.id, p.name, p.photo, 72.dp) }
                 }
-                Box(
-                    Modifier.height(40.dp).clip(RoundedCornerShape(12.dp)).background(c.surface).border(1.5.dp, c.line2, RoundedCornerShape(12.dp))
-                        .tap { Nav.push(Route.EditProfile) }.padding(horizontal = 14.dp),
-                    contentAlignment = Alignment.Center,
-                ) { Txt("Edit", 13, FontWeight.Bold) }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Display(p.name, 28, maxLines = 1)
+                    Txt((p.username?.let { "@$it · " } ?: "") + (if (app.askday.services.PhoneAuth.isGuest) "Guest · " else "") + "Joined " + SimpleDateFormat("MMM yyyy", Locale.getDefault()).format(Date(p.createdAt)), 13, color = c.muted, maxLines = 1)
+                    db.status?.let { st ->
+                        Box(Modifier.clip(CircleShape).background(c.okBg).padding(horizontal = 10.dp, vertical = 4.dp)) { Txt(st, 12, FontWeight.Bold, c.okInk, maxLines = 1) }
+                    }
+                }
+                IconBtn(Ico.Pen, "Edit profile", size = 44.dp) { Nav.push(Route.EditProfile) }
             }
 
+            // Level
+            val xp = app.askday.data.Waves.xp(db)
+            val level = app.askday.data.Waves.level(xp)
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(c.btnBg).padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Box(Modifier.size(54.dp).clip(CircleShape).background(Brand.mint), contentAlignment = Alignment.Center) { Display("$level", 24, Brand.onHero) }
+                    Column(Modifier.weight(1f)) {
+                        Txt("Level $level", 18, FontWeight.Bold, c.btnFg)
+                        Txt("${100 - xp % 100} XP to level ${level + 1} · $xp XP total", 13, color = c.btnFg.copy(alpha = 0.7f))
+                    }
+                }
+                Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(c.btnFg.copy(alpha = 0.16f))) {
+                    Box(Modifier.fillMaxWidth(app.askday.data.Waves.levelProgress(xp)).fillMaxHeight().clip(CircleShape).background(Brand.mint))
+                }
+            }
+
+            // Stats
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for ((value, label, tint) in listOf(
-                    Triple(p.stats.bestStreak, "Best streak", c.flameInk),
-                    Triple(p.stats.answers, "Answers", c.ink),
-                    Triple(db.groupsSorted().size, "Groups", c.ink),
+                    Triple("${BADGES.count { it.id in p.badges }}/${BADGES.size}", "Badges", c.goldInk),
+                    Triple("${p.stats.bestStreak}", "Best streak", c.flameInk),
+                    Triple("${p.stats.answers}", "Answers", c.ink),
+                    Triple("${db.groupsSorted().size}", "Groups", c.ink),
                 )) {
                     Column(
-                        Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(c.surface).border(1.dp, c.line, RoundedCornerShape(18.dp)).padding(vertical = 14.dp),
+                        Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(c.surface).border(1.dp, c.line, RoundedCornerShape(18.dp)).padding(vertical = 12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Display("$value", 26, tint)
-                        Txt(label, 12, color = c.muted)
+                        Display(value, 22, tint, maxLines = 1)
+                        Txt(label, 11, color = c.muted, maxLines = 1)
                     }
                 }
             }
 
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Brand.sun).tap(scaleTo = 0.98f) { Nav.push(Route.Plus) }.padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Txt("Try Askday+ free", 16, FontWeight.Bold, Brand.onHero)
-                    Txt("Unlimited freezes, more Asks, full Memories", 13, color = Brand.onHero.copy(alpha = 0.92f))
-                }
-                AskIcon(Ico.Send, Brand.onHero, 20.dp)
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for ((label, icon, route) in listOf(Triple("Memories", Ico.Clock, Route.Memories), Triple("History", Ico.Story, Route.History))) {
-                    Row(
-                        Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(16.dp)).background(c.surface).border(1.dp, c.line, RoundedCornerShape(16.dp))
-                            .tap { Nav.push(route) }.padding(horizontal = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        AskIcon(icon, Brand.accent, 18.dp)
-                        Txt(label, 15, FontWeight.Bold)
-                    }
-                }
-            }
             if (app.askday.services.PhoneAuth.isGuest) {
                 AskCard(gap = 10.dp, border = c.goldLine) {
                     Txt("You’re using a guest account", 15, FontWeight.Bold)
@@ -239,8 +240,32 @@ fun ProfileScreen() {
                     AskButton("Add phone number", style = BtnStyle.Soft) { Nav.push(Route.LinkPhone) }
                 }
             }
+
+            // Keepsakes
+            Txt("Keepsakes", 18, FontWeight.Bold)
+            val context = androidx.compose.ui.platform.LocalContext.current
+            TileGrid(
+                listOf(
+                    TileSpec("Memories", "${p.stats.answers} answers · on this day", Ico.Clock, Tiles.mint) { Nav.push(Route.Memories) },
+                    TileSpec("Weekly insights", "Your week in answers", Ico.Spark, Tiles.violet) { Nav.push(Route.Insights) },
+                    TileSpec("Time capsule", "A note to future you", Ico.Lock, Tiles.lemon) { Nav.push(Route.Capsule) },
+                    TileSpec("Year in Askday", "Your year, as a story", Ico.Story, Tiles.coral) { Nav.push(Route.Year) },
+                    TileSpec("Make a book", "Your answers as a PDF", Ico.Send, Tiles.blue) { exportBook(context, db) },
+                    TileSpec("History", "Past questions, every group", Ico.Chat, Tiles.pink) { Nav.push(Route.History) },
+                ),
+            )
+
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Brand.sun).tap(scaleTo = 0.98f) { Nav.push(Route.Plus) }.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Txt("Askday+", 17, FontWeight.Bold, Brand.onHero)
+                    Txt("Try it free: unlimited freezes, more Asks, full Memories", 13, color = Brand.onHeroMuted)
+                }
+                Box(Modifier.size(36.dp).clip(CircleShape).background(Brand.onHero), contentAlignment = Alignment.Center) { AskIcon(Ico.Send, Brand.lemon, 18.dp) }
+            }
             MeExtras()
-            db.status?.let { Txt("“$it”", 15, FontWeight.Medium, c.ink2) }
             Row {
                 Box(Modifier.weight(1f)) { Label("Badges") }
                 Txt("${BADGES.count { it.id in p.badges }} of ${BADGES.size}", 13, FontWeight.Bold, c.muted, tabular = true)

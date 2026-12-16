@@ -292,15 +292,44 @@ fun GroupScreen(groupId: String, questionId: String?, startTab: String? = null) 
         val waiting = app.askday.data.Social.waitingAsks(db, groupId, System.currentTimeMillis()).size
         if (questionId == null) {
             Box(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 14.dp)) {
-                Segmented(listOf(Triple("question", "Question", null), Triple("asks", if (waiting > 0) "Asks · $waiting" else "Asks", null), Triple("board", "Board", null), Triple("play", "Play", null)), tab) { tab = it }
+                // Three sections. Asks live inside Today and open from the card below.
+                Segmented(listOf(Triple("question", "Today", null), Triple("play", "Play", null), Triple("board", "Board", null)), if (tab == "asks") "question" else tab) { tab = it }
             }
         }
-        if (questionId == null) Box(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp)) { BirthdayCard(g) }
+        if (questionId == null && tab == "question") {
+            Box(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp)) { BirthdayCard(g) }
+            Row(
+                Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp))
+                    .background(if (waiting > 0) Brand.violet else c.surface)
+                    .then(if (waiting > 0) Modifier else Modifier.border(1.dp, c.line, RoundedCornerShape(20.dp)))
+                    .tap(label = "Open Asks", scaleTo = 0.98f) { tab = "asks" }
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                val fg = if (waiting > 0) Brand.onHero else c.ink
+                AskIcon(Ico.Chat, fg, 18.dp)
+                Txt(if (waiting > 0) "$waiting Ask${if (waiting == 1) "" else "s"} waiting for you" else "Asks from the group", 15, FontWeight.Bold, fg, modifier = Modifier.weight(1f))
+                AskIcon(Ico.Chevron, fg, 16.dp)
+            }
+        }
         if (tab == "asks" && questionId == null) {
             AsksView(g)
             return@AskScreen
         }
         if (tab == "board" && questionId == null) {
+            Row(
+                Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp))
+                    .background(c.surface).border(1.dp, c.line, RoundedCornerShape(20.dp))
+                    .tap(label = "Past questions and recap", scaleTo = 0.98f) { Nav.push(Route.GroupHistory(groupId)) }
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                AskIcon(Ico.Clock, c.ink, 18.dp)
+                Txt("Past questions and weekly recap", 15, FontWeight.Bold, modifier = Modifier.weight(1f))
+                AskIcon(Ico.Chevron, c.muted, 16.dp)
+            }
             LeaderboardView(g)
             return@AskScreen
         }
@@ -361,18 +390,18 @@ private fun QuestionView(g: GroupRec, q: QuestionRec, myAnswer: Answer?, me: Str
         }
 
         GradientBox(Modifier.fillMaxWidth().graphicsLayer { translationY = rise.value }) {
-            Box(Modifier.offset(x = 230.dp, y = (-40).dp).size(180.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12f)))
+            Box(Modifier.offset(x = 230.dp, y = (-40).dp).size(180.dp).clip(CircleShape).background(Brand.onHero.copy(alpha = 0.12f)))
             Column(Modifier.padding(start = 22.dp, end = 22.dp, top = 26.dp, bottom = 22.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 Label(
                     (if (canAnswer && q.id == g.currentId) "Today’s question" else if (canAnswer) "Day ${q.day} · catching up" else "Day ${q.day}") + (q.askedBy?.let { " · asked by " + if (it == me) "you" else db.person(it)?.name ?: "a member" } ?: ""),
                     Brand.onHeroMuted,
                 )
-                Display(q.text, 33, Color.White)
+                Display(q.text, 33, Brand.onHero)
                 if (!q.unlocked) {
                     Row(verticalAlignment = Alignment.Bottom) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Txt("Answers unlock in", 12, FontWeight.Medium, Brand.onHeroMuted)
-                            Display(formatCountdown(q.unlockAt - now), 30, Color.White)
+                            Display(formatCountdown(q.unlockAt - now), 30, Brand.onHero)
                         }
                         if (hidden > 0) {
                             Row(
@@ -380,8 +409,8 @@ private fun QuestionView(g: GroupRec, q: QuestionRec, myAnswer: Answer?, me: Str
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
-                                AskIcon(Ico.Lock, Color.White, 14.dp, 2.2f)
-                                Txt("$hidden answer${if (hidden == 1) "" else "s"} hidden", 13, FontWeight.Bold, Color.White)
+                                AskIcon(Ico.Lock, Brand.onHero, 14.dp, 2.2f)
+                                Txt("$hidden answer${if (hidden == 1) "" else "s"} hidden", 13, FontWeight.Bold, Brand.onHero)
                             }
                         }
                     }
@@ -573,7 +602,7 @@ private fun AnswersView(g: GroupRec, q: QuestionRec, me: String) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    GradientBox(Modifier.size(40.dp), RoundedCornerShape(13.dp)) { AskIcon(Ico.Game, Color.White, 18.dp, modifier = Modifier.align(Alignment.Center)) }
+                    GradientBox(Modifier.size(40.dp), RoundedCornerShape(13.dp)) { AskIcon(Ico.Game, Brand.onHero, 18.dp, modifier = Modifier.align(Alignment.Center)) }
                     Column(Modifier.weight(1f)) {
                         Txt("Who said it?", 15, FontWeight.Bold)
                         Txt(if (game != null) "Your best: ${game.score} of ${game.total}. Play again?" else "Guess who wrote each answer.", 13, color = c.muted)
@@ -611,7 +640,7 @@ private fun AnswersView(g: GroupRec, q: QuestionRec, me: String) {
                         replyTo = null
                     },
                     CircleShape,
-                ) { AskIcon(Ico.Send, Color.White, 20.dp, 2.2f, modifier = Modifier.align(Alignment.Center)) }
+                ) { AskIcon(Ico.Send, Brand.onHero, 20.dp, 2.2f, modifier = Modifier.align(Alignment.Center)) }
             }
         }
     }
@@ -713,7 +742,7 @@ private fun ChatBubble(m: Comment, mine: Boolean, nameOf: (String) -> String) {
                 .padding(horizontal = 14.dp, vertical = 10.dp),
         ) {
             if (!mine) Txt(nameOf(m.uid), 12, FontWeight.Bold, c.muted)
-            Txt(m.text, 15, color = if (mine) Color.White else c.ink, lineHeight = 21.sp)
+            Txt(m.text, 15, color = if (mine) Brand.onHero else c.ink, lineHeight = 21.sp)
         }
     }
 }

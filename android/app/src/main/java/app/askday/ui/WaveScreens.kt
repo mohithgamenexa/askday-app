@@ -116,8 +116,8 @@ fun FriendProfileScreen(uid: String) {
             GradientBox(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Label("Friendship score", Brand.onHeroMuted)
-                    Display("$score", 48, Color.White)
-                    Txt(if (score >= 70) "You two are in sync." else if (score >= 40) "Getting closer every day." else "Answer more together to grow this.", 14, color = Color.White.copy(alpha = 0.92f))
+                    Display("$score", 48, Brand.onHero)
+                    Txt(if (score >= 70) "You two are in sync." else if (score >= 40) "Getting closer every day." else "Answer more together to grow this.", 14, color = Brand.onHero.copy(alpha = 0.92f))
                 }
             }
             AskCard(gap = 10.dp) {
@@ -205,7 +205,7 @@ fun DuoScreen(duoId: String) {
             GradientBox(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Label("Today’s duo question", Brand.onHeroMuted)
-                    Display(DEMO_QUESTIONS[today.qIndex].text, 28, Color.White)
+                    Display(DEMO_QUESTIONS[today.qIndex].text, 28, Brand.onHero)
                 }
             }
             if (today.mine == null) {
@@ -475,7 +475,7 @@ fun AnswerText(text: String) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            GradientBox(Modifier.size(44.dp), RoundedCornerShape(12.dp)) { AskIcon(Ico.Spark, Color.White, 20.dp, modifier = Modifier.align(Alignment.Center)) }
+            GradientBox(Modifier.size(44.dp), RoundedCornerShape(12.dp)) { AskIcon(Ico.Spark, Brand.onHero, 20.dp, modifier = Modifier.align(Alignment.Center)) }
             Column(Modifier.weight(1f)) {
                 Label("Song")
                 Txt(text.removePrefix("Song: "), 15, FontWeight.Bold, c.likedInk)
@@ -517,7 +517,7 @@ fun MeExtras() {
     var status by remember { mutableStateOf(db.status ?: "") }
     AskCard(gap = 10.dp) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.size(52.dp).clip(CircleShape).background(Brand.hero), contentAlignment = Alignment.Center) { Display("${Waves.level(xp)}", 22, Color.White) }
+            Box(Modifier.size(52.dp).clip(CircleShape).background(Brand.hero), contentAlignment = Alignment.Center) { Display("${Waves.level(xp)}", 22, Brand.onHero) }
             Column(Modifier.weight(1f)) {
                 Txt("Level ${Waves.level(xp)}", 16, FontWeight.Bold)
                 Txt("$xp XP · ${100 - xp % 100} to the next level", 13, color = c.muted)
@@ -529,9 +529,9 @@ fun MeExtras() {
     }
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Brand.sun).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Label("This month’s season", Color.White.copy(alpha = 0.9f))
-            Txt(season.name, 17, FontWeight.Bold, Color.White)
-            Txt("${season.blurb} Featured pack: ${season.pack}.", 13, color = Color.White.copy(alpha = 0.92f))
+            Label("This month’s season", Brand.onHero.copy(alpha = 0.9f))
+            Txt(season.name, 17, FontWeight.Bold, Brand.onHero)
+            Txt("${season.blurb} Featured pack: ${season.pack}.", 13, color = Brand.onHero.copy(alpha = 0.92f))
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -602,7 +602,7 @@ fun InsightsScreen() {
             GradientBox(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Label("This week", Brand.onHeroMuted)
-                    Display("${i.answers} answers", 34, Color.White)
+                    Display("${i.answers} answers", 34, Brand.onHero)
                     Txt(
                         buildString {
                             i.topMood?.let { append("Mostly ${it.label.lowercase()} moods. ") }
@@ -610,7 +610,7 @@ fun InsightsScreen() {
                             i.topReactor?.let { append("${db.person(it)?.name ?: "A friend"} reacted to you the most.") }
                             if (isEmpty()) append("Answer a few questions this week and your insights appear here.")
                         },
-                        15, color = Color.White.copy(alpha = 0.94f), lineHeight = 22.sp,
+                        15, color = Brand.onHero.copy(alpha = 0.94f), lineHeight = 22.sp,
                     )
                 }
             }
@@ -681,12 +681,12 @@ fun YearScreen() {
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { app.askday.services.Ads.atBreak(breakActivity) } }
     Box(Modifier.fillMaxSize().background(Brand.hero).clickable(remember { MutableInteractionSource() }, null) { if (i + 1 < slides.size) i++ else Nav.pop() }) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(28.dp), verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { for (n in slides.indices) Box(Modifier.weight(1f).height(3.dp).clip(CircleShape).background(if (n <= i) Color.White else Color.White.copy(alpha = 0.35f))) }
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { for (n in slides.indices) Box(Modifier.weight(1f).height(3.dp).clip(CircleShape).background(if (n <= i) Brand.onHero else Brand.onHero.copy(alpha = 0.25f))) }
             Box(Modifier.weight(1f))
             val (label, big, rest) = slides[i]
             Label(label, Brand.onHeroMuted)
-            Display(big, if (big.length > 12) 34 else 80, Color.White)
-            Txt(rest, 18, color = Color.White.copy(alpha = 0.92f))
+            Display(big, if (big.length > 12) 34 else 80, Brand.onHero)
+            Txt(rest, 18, color = Brand.onHero.copy(alpha = 0.85f))
             Box(Modifier.weight(1f))
             Txt("Tap to continue", 13, color = Brand.onHeroMuted, align = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         }
@@ -778,10 +778,10 @@ fun BirthdayCard(g: GroupRec) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        AskIcon(Ico.Spark, Color.White, 20.dp)
+        AskIcon(Ico.Spark, Brand.onHero, 20.dp)
         Column(Modifier.weight(1f)) {
-            Txt("It’s ${if (who == db.me) "your" else "$name’s"} birthday!", 15, FontWeight.Bold, Color.White)
-            Txt("Tap to share a birthday card", 13, color = Color.White.copy(alpha = 0.92f))
+            Txt("It’s ${if (who == db.me) "your" else "$name’s"} birthday!", 15, FontWeight.Bold, Brand.onHero)
+            Txt("Tap to share a birthday card", 13, color = Brand.onHero.copy(alpha = 0.92f))
         }
     }
 }

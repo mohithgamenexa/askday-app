@@ -172,7 +172,7 @@ fun AskCard(
     gap: Dp = 12.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(24.dp)
     Column(
         modifier
             .then(if (glow) Modifier.shadow(18.dp, shape, ambientColor = Brand.accent, spotColor = Brand.accent) else Modifier)
@@ -224,17 +224,17 @@ fun AskButton(
     onClick: () -> Unit,
 ) {
     val c = colors
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(20.dp)
     val fg = when (style) {
         BtnStyle.Primary -> c.btnFg
-        BtnStyle.Hero -> Color.White
+        BtnStyle.Hero -> Brand.onHero
         else -> c.ink
     }
     Row(
         modifier
             .fillMaxWidth()
             .height(58.dp)
-            .then(if (style == BtnStyle.Hero) Modifier.shadow(16.dp, shape, ambientColor = Brand.violet, spotColor = Brand.violet) else Modifier)
+            .then(if (style == BtnStyle.Hero) Modifier.shadow(12.dp, shape, ambientColor = Brand.accent, spotColor = Brand.accent) else Modifier)
             .clip(shape)
             .then(
                 when (style) {
@@ -257,7 +257,7 @@ fun AskButton(
 @Composable
 fun IconBtn(icon: Ico, label: String, solid: Boolean = false, size: Dp = 46.dp, onClick: () -> Unit) {
     val c = colors
-    val shape = RoundedCornerShape(16.dp)
+    val shape = CircleShape
     Box(
         Modifier
             .size(size)
@@ -276,7 +276,7 @@ fun BackBtn(onClick: () -> Unit) = IconBtn(Ico.Back, "Back", size = 44.dp, onCli
 
 @Composable
 fun Pill(text: String, bg: Color, fg: Color, modifier: Modifier = Modifier) {
-    Box(modifier.height(32.dp).clip(RoundedCornerShape(16.dp)).background(bg).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+    Box(modifier.height(32.dp).clip(CircleShape).background(bg).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
         Txt(text, 13, FontWeight.Bold, fg, maxLines = 1)
     }
 }
@@ -286,19 +286,18 @@ fun Pill(text: String, bg: Color, fg: Color, modifier: Modifier = Modifier) {
 fun <T> Segmented(options: List<Triple<T, String, Ico?>>, value: T, onChange: (T) -> Unit) {
     val c = colors
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.chip).padding(4.dp),
+        Modifier.fillMaxWidth().clip(CircleShape).background(c.surface).border(1.dp, c.line, CircleShape).padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         for ((id, label, icon) in options) {
             val active = id == value
-            val fg = if (active) c.ink else c.muted
+            val fg = if (active) c.btnFg else c.muted
             Row(
                 Modifier
                     .weight(1f)
                     .height(44.dp)
-                    .then(if (active) Modifier.shadow(4.dp, RoundedCornerShape(12.dp)) else Modifier)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(if (active) c.surface else Color.Transparent)
+                    .clip(CircleShape)
+                    .background(if (active) c.btnBg else Color.Transparent)
                     .tap(label = label) { onChange(id) },
                 horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
@@ -526,7 +525,7 @@ fun ErrorText(message: String?) {
 
 @Composable
 fun GradientBox(modifier: Modifier = Modifier, shape: Shape = RoundedCornerShape(28.dp), content: @Composable BoxScope.() -> Unit) {
-    Box(modifier.shadow(24.dp, shape, ambientColor = Brand.violet, spotColor = Brand.violet).clip(shape).background(Brand.hero), content = content)
+    Box(modifier.shadow(18.dp, shape, ambientColor = Brand.accent, spotColor = Brand.accent).clip(shape).background(Brand.hero), content = content)
 }
 
 @Composable

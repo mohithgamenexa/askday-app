@@ -55,50 +55,55 @@ data class AskColors(
 
 val LightColors = AskColors(
     dark = false,
-    bg = Color(0xFFF5FAF9), glow = Color(0xFFCDEFEA), ink = Color(0xFF0E1A1C), ink2 = Color(0xFF24363A),
-    muted = Color(0xFF56676B), muted3 = Color(0xFF66777A), surface = Color.White, line = Color(0xFFE1ECEA),
-    line2 = Color(0xFFCFDEDB), chip = Color(0xFFEEF5F4), dash = Color(0xFF9DB3B0), iconBtn = Color.White,
-    iconBtnLine = Color(0xFFE1ECEA), btnBg = Color(0xFF0E1A1C), btnFg = Color.White, bar = Color(0xF5FFFFFF),
-    inputBg = Color.White, link = Color(0xFF0A7C73), likedBg = Color(0xFFDDF6F1), likedInk = Color(0xFF08655E),
-    flameBg = Color(0xFFFFF1E6), flameLine = Color(0xFFFFD2B0), flameInk = Color(0xFFB84A00),
-    iceBg = Color(0xFFE8F4FF), iceLine = Color(0xFFBFE0FF), iceInk = Color(0xFF0B5FA8),
+    bg = Color(0xFFF3F5F4), glow = Color(0xFFE4DDFB), ink = Color(0xFF0B1211), ink2 = Color(0xFF1F2A28),
+    muted = Color(0xFF55655F), muted3 = Color(0xFF62716B), surface = Color.White, line = Color(0xFFE6EBE9),
+    line2 = Color(0xFFD5DDDA), chip = Color(0xFFEEF2F1), dash = Color(0xFFA9B7B3), iconBtn = Color.White,
+    iconBtnLine = Color(0xFFE6EBE9), btnBg = Color(0xFF0B1211), btnFg = Color.White, bar = Color(0xF7FFFFFF),
+    inputBg = Color.White, link = Color(0xFF05775F), likedBg = Color(0xFFD9FBEF), likedInk = Color(0xFF05775F),
+    flameBg = Color(0xFFFFEDE3), flameLine = Color(0xFFFFD0B5), flameInk = Color(0xFFC2410C),
+    iceBg = Color(0xFFEAF3FF), iceLine = Color(0xFFC4DEFF), iceInk = Color(0xFF1D6FD1),
     riskBg = Color(0xFFFFEFEC), riskLine = Color(0xFFFFCFC7), riskInk = Color(0xFFB4261A),
-    okBg = Color(0xFFE3F7EE), okInk = Color(0xFF0B6B3A), goldBg = Color(0xFFFFF6DB), goldInk = Color(0xFF7A5500),
-    goldLine = Color(0xFFF2D27A), danger = Color(0xFFB42318), overlay = Color(0x8C0E1A1C),
-    streakCard = listOf(Color(0xFFFFF0E3), Color(0xFFFFE8EF)),
+    okBg = Color(0xFFD9FBEF), okInk = Color(0xFF05775F), goldBg = Color(0xFFFFF7CC), goldInk = Color(0xFF8A5A00),
+    goldLine = Color(0xFFF5D94A), danger = Color(0xFFB42318), overlay = Color(0x8C0B1211),
+    streakCard = listOf(Color(0xFFFFEDE3), Color(0xFFFFE6F0)),
 )
 
 val DarkColors = AskColors(
     dark = true,
-    bg = Color(0xFF061214), glow = Color(0xFF0B3B38), ink = Color(0xFFEFFAF8), ink2 = Color(0xFFD3E6E3),
-    muted = Color(0xFF93A9A6), muted3 = Color(0xFF7F9592), surface = Color(0xFF0E1C1E), line = Color(0xFF1C3134),
-    line2 = Color(0xFF29464A), chip = Color(0xFF132628), dash = Color(0xFF4E6B6E), iconBtn = Color(0x0FFFFFFF),
-    iconBtnLine = Color(0x14FFFFFF), btnBg = Color(0xFFEFFAF8), btnFg = Color(0xFF061214), bar = Color(0xF50E1C1E),
-    inputBg = Color(0xFF0E1C1E), link = Color(0xFF5EEAD4), likedBg = Color(0xFF0F3B37), likedInk = Color(0xFF7FF0DE),
-    flameBg = Color(0x24FF8A3D), flameLine = Color(0x59FF8A3D), flameInk = Color(0xFFFFB47A),
-    iceBg = Color(0x1F60B4FF), iceLine = Color(0x5960B4FF), iceInk = Color(0xFF8CCBFF),
+    bg = Color(0xFF08100F), glow = Color(0xFF1E1838), ink = Color(0xFFF3F8F6), ink2 = Color(0xFFD6E2DF),
+    muted = Color(0xFF8FA19C), muted3 = Color(0xFF7D8F8A), surface = Color(0xFF121A19), line = Color(0xFF1F2A28),
+    line2 = Color(0xFF2C3A37), chip = Color(0xFF1A2423), dash = Color(0xFF4A5C58), iconBtn = Color(0x0FFFFFFF),
+    iconBtnLine = Color(0x14FFFFFF), btnBg = Color(0xFFF3F8F6), btnFg = Color(0xFF08100F), bar = Color(0xF5121A19),
+    inputBg = Color(0xFF121A19), link = Color(0xFF5CF0C8), likedBg = Color(0xFF0F3B33), likedInk = Color(0xFF7FF5D6),
+    flameBg = Color(0x24FF8551), flameLine = Color(0x59FF8551), flameInk = Color(0xFFFFB085),
+    iceBg = Color(0x1F7CC4FF), iceLine = Color(0x597CC4FF), iceInk = Color(0xFF9BD2FF),
     riskBg = Color(0x1FFF6B5B), riskLine = Color(0x59FF6B5B), riskInk = Color(0xFFFF9C90),
-    okBg = Color(0x1F3DDC97), okInk = Color(0xFF6FE9B4), goldBg = Color(0x24FFD36B), goldInk = Color(0xFFFFD36B),
-    goldLine = Color(0x59FFD36B), danger = Color(0xFFFF8A80), overlay = Color(0x99000000),
-    streakCard = listOf(Color(0x38FF8A3D), Color(0x29FF5E8A)),
+    okBg = Color(0x245CF0C8), okInk = Color(0xFF7FF5D6), goldBg = Color(0x24FDE047), goldInk = Color(0xFFFDE047),
+    goldLine = Color(0x59FDE047), danger = Color(0xFFFF8A80), overlay = Color(0x99000000),
+    streakCard = listOf(Color(0x38FF8551), Color(0x29FF5E8A)),
 )
 
 val LocalColors = compositionLocalOf { LightColors }
 
 /** Colors that look the same in both themes. */
 object Brand {
-    // Ocean: teal into blue, with a warm coral for the stakes.
-    val accent = Color(0xFF0A8A80)
-    val violet = Color(0xFF0E7FA8)
-    val pink = Color(0xFFFF6B5B)
-    val blue = Color(0xFF2563EB)
-    val sun = Brush.linearGradient(listOf(Color(0xFFFFB020), Color(0xFFFF7A59)))
-    val flame = Color(0xFFFF8A3D)
-    val ok = Color(0xFF3DDC97)
-    val onHeroMuted = Color(0xD1FFFFFF)
-    val hero = Brush.linearGradient(listOf(accent, violet, blue), start = Offset(0f, 0f), end = Offset(900f, 900f))
-    val avatar = listOf(0xFFFFD9C2, 0xFFD6E4FF, 0xFFD9F2E3, 0xFFF7D6F0, 0xFFFFF0B3, 0xFFCFEFEA).map { Color(it) }
-    val avatarInk = Color(0xFF1B1830)
+    // Mint leads; violet, coral and lemon are the play colors.
+    val mint = Color(0xFF5CF0C8)
+    val accent = Color(0xFF0BA57F) // mint deep enough for icons, borders and big numbers on white
+    val violet = Color(0xFFA78BFA)
+    val pink = Color(0xFFFF5E8A)
+    val blue = Color(0xFF7CC4FF)
+    val lemon = Color(0xFFFDE047)
+    val coral = Color(0xFFFF8551)
+    val sun = Brush.linearGradient(listOf(Color(0xFFFDE047), Color(0xFFFFB86B)))
+    val flame = Color(0xFFFF8551)
+    val ok = Color(0xFF22C997)
+    /** Text and icons on mint, lemon, coral and violet. */
+    val onHero = Color(0xFF03140F)
+    val onHeroMuted = Color(0xC703140F)
+    val hero = Brush.linearGradient(listOf(Color(0xFF5CF0C8), Color(0xFF7DF5D4)), start = Offset(0f, 0f), end = Offset(900f, 900f))
+    val avatar = listOf(0xFFFFC2A0, 0xFFA8DDFF, 0xFFCBBEFF, 0xFFFFE883, 0xFF9DF3DA, 0xFFFFB3CC).map { Color(it) }
+    val avatarInk = Color(0xFF03140F)
 }
 
 /** Bundled variable fonts: Bricolage Grotesque for headlines, DM Sans for everything else. */

@@ -97,7 +97,7 @@ fun HookScreen(onAnswer: () -> Unit, onHaveAccount: () -> Unit) {
     AskScreen {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                GradientBox(Modifier.size(40.dp), RoundedCornerShape(13.dp)) { Display("?", 24, Color.White, Modifier.align(Alignment.Center)) }
+                GradientBox(Modifier.size(40.dp), RoundedCornerShape(13.dp)) { Display("?", 24, Brand.onHero, Modifier.align(Alignment.Center)) }
                 Display("Askday", 24, modifier = Modifier.weight(1f))
                 Row(Modifier.height(30.dp).clip(CircleShape).background(c.riskBg).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Box(Modifier.size(7.dp).clip(CircleShape).background(Brand.pink))
@@ -107,15 +107,15 @@ fun HookScreen(onAnswer: () -> Unit, onHaveAccount: () -> Unit) {
             GradientBox(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Label("Today’s Askday · everyone, everywhere", Brand.onHeroMuted)
-                    Display(question, 30, Color.White)
+                    Display(question, 30, Brand.onHero)
                     Row(verticalAlignment = Alignment.Bottom) {
                         Column(Modifier.weight(1f)) {
                             Txt("Time left to answer on time", 12, FontWeight.Medium, Brand.onHeroMuted)
-                            Display(formatCountdown(maxOf(0L, (m?.onTimeUntil ?: (now + 5 * 60_000L)) - now)), 28, Color.White)
+                            Display(formatCountdown(maxOf(0L, (m?.onTimeUntil ?: (now + 5 * 60_000L)) - now)), 28, Brand.onHero)
                         }
                         Row(Modifier.height(32.dp).clip(CircleShape).background(Color(0x47061214)).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            AskIcon(Ico.Lock, Color.White, 14.dp, 2.2f)
-                            Txt("Answers hidden", 13, FontWeight.Bold, Color.White)
+                            AskIcon(Ico.Lock, Brand.onHero, 14.dp, 2.2f)
+                            Txt("Answers hidden", 13, FontWeight.Bold, Brand.onHero)
                         }
                     }
                 }
@@ -277,7 +277,7 @@ fun VibeScreen(askNotifications: () -> Unit) {
             Label("Step 5 · Never miss the moment")
             AskCard(gap = 10.dp, padding = androidx.compose.foundation.layout.PaddingValues(22.dp)) {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    GradientBox(Modifier.size(64.dp), RoundedCornerShape(22.dp)) { AskIcon(Ico.Bell, Color.White, 30.dp, modifier = Modifier.align(Alignment.Center)) }
+                    GradientBox(Modifier.size(64.dp), RoundedCornerShape(22.dp)) { AskIcon(Ico.Bell, Brand.onHero, 30.dp, modifier = Modifier.align(Alignment.Center)) }
                     Display("One ping a day. That’s it.", 24, align = TextAlign.Center)
                     Txt("The Askday question drops at a different time every day. We’ll tell you the moment it does, and when friends answer your Asks.", 14, color = c.muted, align = TextAlign.Center, lineHeight = 20.sp)
                     AskButton(if (asked) "Notifications on" else "Turn on", enabled = !asked) {

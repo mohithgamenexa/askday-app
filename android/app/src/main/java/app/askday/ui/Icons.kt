@@ -51,6 +51,10 @@ enum class Ico(vararg val paths: String) {
     WhatsApp("M21 12a8.5 8.5 0 0 1-12.5 7.5L3 21l1.5-5A8.5 8.5 0 1 1 21 12z"),
     Instagram(rrect(3f, 3f, 18f, 18f, 5f), circle(12f, 12f, 4f)),
     More(circle(5f, 12f, 1.5f), circle(12f, 12f, 1.5f), circle(19f, 12f, 1.5f)),
+    Globe(circle(12f, 12f, 9.5f), "M2.5 12h19", "M12 2.5c2.6 2.8 3.9 6 3.9 9.5s-1.3 6.7-3.9 9.5c-2.6-2.8-3.9-6-3.9-9.5s1.3-6.7 3.9-9.5z"),
+    Flag("M6 21V4", "M6 4h11l-2 4 2 4H6"),
+    Swap("M4 7h11M11 3l4 4-4 4", "M20 17H9M13 13l-4 4 4 4"),
+    Pen("M4 20l4-1 11-11-3-3L5 16l-1 4z", "M14 6l3 3"),
 }
 
 private val parsed = HashMap<Ico, List<Path>>()

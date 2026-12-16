@@ -2,6 +2,7 @@ package app.askday.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -60,36 +61,70 @@ fun MomentCard(onOpen: () -> Unit) {
     val answered = m.answers.any { it.uid == me }
     val isToday = m.dayKey == Social.dayKey(now)
     val nextDrop = Social.momentDropFor(now + if (now >= Social.momentDropFor(now)) 86_400_000L else 0L)
-    GradientBox(Modifier.fillMaxWidth().tap(scaleTo = 0.98f, label = "Today’s Askday", onClick = onOpen)) {
-        Box(Modifier.padding(start = 230.dp).size(170.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12f)))
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    val friends = m.answers.filter { it.uid != me }
+    val live = isToday && now < m.onTimeUntil
+    GradientBox(Modifier.fillMaxWidth(), RoundedCornerShape(28.dp)) {
+        // Rings in the corner, like the design.
+        Box(Modifier.padding(start = 220.dp).offset(y = (-50).dp).size(190.dp).clip(CircleShape).border(2.dp, Brand.onHero.copy(alpha = 0.16f), CircleShape))
+        Box(Modifier.padding(start = 248.dp).offset(y = (-22).dp).size(134.dp).clip(CircleShape).border(2.dp, Brand.onHero.copy(alpha = 0.16f), CircleShape))
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { Label("The Askday moment", Brand.onHeroMuted) }
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (live) Box(Modifier.size(8.dp).clip(CircleShape).background(Brand.onHero))
+                    Label(if (live) "Askday moment · live" else "The Askday moment", Brand.onHero)
+                }
                 if (answered) {
-                    Row(Modifier.height(26.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.18f)).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        AskIcon(Ico.Check, Color.White, 13.dp, 2.6f)
-                        Txt(if (m.answers.first { it.uid == me }.late) "Answered late" else "Answered on time", 12, FontWeight.Bold, Color.White)
+                    Row(Modifier.height(28.dp).clip(CircleShape).background(Brand.onHero.copy(alpha = 0.12f)).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        AskIcon(Ico.Check, Brand.onHero, 13.dp, 2.6f)
+                        Txt(if (m.answers.first { it.uid == me }.late) "Answered late" else "On time", 12, FontWeight.Bold, Brand.onHero)
+                    }
+                } else {
+                    Box(Modifier.height(30.dp).clip(CircleShape).background(Brand.onHero).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+                        Txt(formatCountdown(if (live) m.onTimeUntil - now else maxOf(0, nextDrop - now)), 14, FontWeight.Bold, Brand.mint, tabular = true)
                     }
                 }
             }
-            Display(m.text, 24, Color.White)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                val friends = m.answers.count { it.uid != me }
-                Txt(
-                    when {
-                        !isToday -> "Next Askday drops at ${clockTime(nextDrop)}"
-                        answered -> "$friends friends answered · see them all"
-                        else -> "$friends friends answered · answer to see"
-                    },
-                    13, color = Color.White.copy(alpha = 0.92f), modifier = Modifier.weight(1f),
-                )
-                Display(formatCountdown(if (isToday && now < m.onTimeUntil) m.onTimeUntil - now else maxOf(0, nextDrop - now)), 20, Color.White)
+            Display(m.text, 28, Brand.onHero)
+            if (friends.isNotEmpty() || !isToday) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (friends.isNotEmpty()) AvatarStack(friends.map { Triple(it.uid, db.person(it.uid)?.name, db.person(it.uid)?.photo) }, max = 4, size = 28.dp)
+                    Txt(
+                        if (!isToday) "Next Askday drops at ${clockTime(nextDrop)}" else "${friends.size} friend${if (friends.size == 1) "" else "s"} answered",
+                        14, FontWeight.Bold, Brand.onHero, modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+            Row(
+                Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(18.dp)).background(Brand.onHero)
+                    .tap(label = if (answered) "See everyone’s answers" else "Answer now", onClick = onOpen),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Txt(if (answered) "See everyone’s answers" else "Answer now", 16, FontWeight.Bold, Brand.mint)
+                AskIcon(Ico.Send, Brand.mint, 18.dp, 2.4f)
             }
         }
     }
 }
 
 // --------------------------------------------------------------- Friends
+
+/** The People tab's header: the title, an invite button, and the Friends / World switch. */
+@Composable
+fun PeopleHeader(world: Boolean) {
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Display("People", 34, modifier = Modifier.weight(1f))
+            Box(
+                Modifier.size(44.dp).clip(CircleShape).background(Brand.mint).tap(label = "Invite contacts") { Nav.push(Route.Contacts) },
+                contentAlignment = Alignment.Center,
+            ) { AskIcon(Ico.Plus, Brand.onHero, 20.dp, 2.4f) }
+        }
+        Segmented(listOf(Triple(false, "Friends", null), Triple(true, "World", null)), world) { w ->
+            if (w != world) Nav.tab(if (w) Route.Discover else Route.Friends)
+        }
+    }
+}
 
 @Composable
 fun FriendsScreen() {
@@ -108,17 +143,7 @@ fun FriendsScreen() {
 
     AskScreen(bottomBar = false) {
         Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 130.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Display("Friends", 32, modifier = Modifier.weight(1f))
-                Row(
-                    Modifier.height(40.dp).clip(RoundedCornerShape(14.dp)).background(c.btnBg).tap { Nav.push(Route.Contacts) }.padding(horizontal = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    AskIcon(Ico.Plus, c.btnFg, 16.dp, 2.4f)
-                    Txt("Invite contacts", 13, FontWeight.Bold, c.btnFg)
-                }
-            }
+            PeopleHeader(world = false)
             RealFriendsSection()
             DuosAndFriends()
             // Today, then the last 7 days you can still answer (late).
@@ -265,7 +290,7 @@ fun DiscoverScreen() {
     val c = colors
     AskScreen(bottomBar = false) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 130.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Display("Discover", 32)
+            PeopleHeader(world = true)
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.likedBg).padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -342,9 +367,9 @@ fun MemoriesScreen() {
             val (q, a) = throwback ?: latest ?: ("Your first memory is waiting" to "Answer today’s Askday and it lands here.")
             Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Brand.sun).padding(18.dp)) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Label(if (throwback != null) "1 year ago today" else "Latest memory", Color.White.copy(alpha = 0.9f))
-                    Display("“$q”", 22, Color.White)
-                    Txt(if (throwback != null || latest != null) "You said: $a" else a, 15, color = Color.White)
+                    Label(if (throwback != null) "1 year ago today" else "Latest memory", Brand.onHero.copy(alpha = 0.9f))
+                    Display("“$q”", 22, Brand.onHero)
+                    Txt(if (throwback != null || latest != null) "You said: $a" else a, 15, color = Brand.onHero)
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -368,7 +393,7 @@ fun MemoriesScreen() {
                                         },
                                     ),
                                     contentAlignment = Alignment.Center,
-                                ) { Txt("$day", 12, FontWeight.Bold, if (day == today && answered) Color.White else if (answered) c.likedInk else c.muted3) }
+                                ) { Txt("$day", 12, FontWeight.Bold, if (day == today && answered) Brand.onHero else if (answered) c.likedInk else c.muted3) }
                             }
                         }
                     }
@@ -376,7 +401,7 @@ fun MemoriesScreen() {
             }
             AskCard(padding = PaddingValues(14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    GradientBox(Modifier.size(44.dp), RoundedCornerShape(14.dp)) { AskIcon(Ico.Spark, Color.White, 22.dp, modifier = Modifier.align(Alignment.Center)) }
+                    GradientBox(Modifier.size(44.dp), RoundedCornerShape(14.dp)) { AskIcon(Ico.Spark, Brand.onHero, 22.dp, modifier = Modifier.align(Alignment.Center)) }
                     Column(Modifier.weight(1f)) {
                         Txt("Your Year in Askday", 15, FontWeight.Bold)
                         Txt("Arrives in December. Built to share.", 13, color = c.muted)
@@ -399,8 +424,8 @@ fun PlusScreen() {
             IconBtn(Ico.Close, "Close", size = 44.dp) { Nav.pop() }
             GradientBox(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Display("Askday+", 34, Color.White)
-                    Txt("Never lose a streak. Ask more. Remember everything.", 15, color = Color.White.copy(alpha = 0.92f))
+                    Display("Askday+", 34, Brand.onHero)
+                    Txt("Never lose a streak. Ask more. Remember everything.", 15, color = Brand.onHero.copy(alpha = 0.92f))
                 }
             }
             AskCard(gap = 12.dp) {

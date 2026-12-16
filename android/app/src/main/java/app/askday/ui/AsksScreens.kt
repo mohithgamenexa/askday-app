@@ -180,7 +180,7 @@ private fun AskCardFace(g: GroupRec, a: Ask, onDone: () -> Unit) {
                                 .then(if (on) Modifier.background(Brand.hero) else Modifier.background(c.chip))
                                 .tap(label = "$n", haptic = false) { value = n.toFloat() },
                             contentAlignment = Alignment.Center,
-                        ) { Txt("$n", 12, FontWeight.Bold, if (on) Color.White else c.muted) }
+                        ) { Txt("$n", 12, FontWeight.Bold, if (on) Brand.onHero else c.muted) }
                     }
                 }
             }
@@ -344,7 +344,7 @@ fun AskResultsScreen(groupId: String, askId: String) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(Brand.sun), contentAlignment = Alignment.Center) { AskIcon(Ico.Bell, Color.White, 22.dp) }
+                    Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(Brand.sun), contentAlignment = Alignment.Center) { AskIcon(Ico.Bell, Brand.onHero, 22.dp) }
                     Column(Modifier.weight(1f)) {
                         Txt(if (total == 0) "Waiting for answers…" else "$total ${if (total == 1) "person" else "people"} answered your Ask", 15, FontWeight.Bold, c.likedInk)
                         Txt(if (Social.askOfTheDay(db, groupId, now)?.id == a.id) "It’s the most answered Ask in the group today." else "Answers keep coming in for 24 hours.", 13, color = c.likedInk)

@@ -31,6 +31,8 @@ sealed interface Route {
     data object Groups : Route
     data object Discover : Route
     data object History : Route
+    /** One group's past questions, opened from that group's Board. */
+    data class GroupHistory(val groupId: String) : Route
     data object Me : Route
     data object Memories : Route
     data object Plus : Route
@@ -151,6 +153,7 @@ fun AskdayApp(askNotifications: () -> Unit = {}) {
                             is Route.NewAsk -> NewAskScreen(r.groupId)
                             is Route.AskResults -> AskResultsScreen(r.groupId, r.askId)
                             Route.History -> HistoryScreen()
+                            is Route.GroupHistory -> HistoryScreen(r.groupId)
                             Route.Me -> ProfileScreen()
                             Route.EditProfile -> SetupScreen(isNew = false)
                             Route.NewGroup -> NewGroupScreen()

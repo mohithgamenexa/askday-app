@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -105,7 +106,7 @@ fun WelcomeScreen(onContinue: () -> Unit) {
         Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(26.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 GradientBox(Modifier.size(40.dp), RoundedCornerShape(13.dp)) {
-                    Display("?", 24, Color.White, Modifier.align(Alignment.Center))
+                    Display("?", 24, Brand.onHero, Modifier.align(Alignment.Center))
                 }
                 Display("Askday", 24)
             }
@@ -300,18 +301,6 @@ private fun statusFor(g: GroupRec, now: Long): Status {
 }
 
 @Composable
-private fun StatTile(value: String, label: String, color: Color, modifier: Modifier) {
-    val c = colors
-    Column(
-        modifier.clip(RoundedCornerShape(18.dp)).background(c.surface).border(1.dp, c.line, RoundedCornerShape(18.dp)).padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        Display(value, 24, color, maxLines = 1)
-        Txt(label, 12, color = c.muted)
-    }
-}
-
-@Composable
 fun TodayScreen() {
     val c = colors
     val db = LocalDB.current
@@ -327,63 +316,38 @@ fun TodayScreen() {
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 130.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Row(verticalAlignment = Alignment.Bottom) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Label(SimpleDateFormat("EEEE, MMM d", Locale.getDefault()).format(Date(now)))
-                    Display("Today", 36)
+                    val hour = java.util.Calendar.getInstance().apply { timeInMillis = now }.get(java.util.Calendar.HOUR_OF_DAY)
+                    val hello = when (hour) { in 5..11 -> "Good morning"; in 12..16 -> "Good afternoon"; else -> "Good evening" }
+                    Txt(db.profile?.name?.split(" ")?.firstOrNull()?.takeIf { it.isNotBlank() }?.let { "$hello, $it" } ?: hello, 14, color = c.muted)
+                    Display("Today", 34)
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    IconBtn(if (c.dark) Ico.Sun else Ico.Moon, if (c.dark) "Switch to light mode" else "Switch to dark mode") {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    StreakChip(db.profile?.stats?.bestStreak ?: 0)
+                    IconBtn(if (c.dark) Ico.Sun else Ico.Moon, if (c.dark) "Switch to light mode" else "Switch to dark mode", size = 44.dp) {
                         act { it.theme = if (c.dark) ThemeChoice.light else ThemeChoice.dark }
                         app.askday.services.Services.log("theme_changed", "theme" to if (c.dark) "light" else "dark")
                     }
-                    IconBtn(Ico.Plus, "Create a group", solid = true) { Nav.push(Route.NewGroup) }
+                    IconBtn(Ico.Plus, "Create a group", solid = true, size = 44.dp) { Nav.push(Route.NewGroup) }
                 }
             }
 
             MomentCard { Nav.tab(Route.Friends) }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StatTile("${db.profile?.stats?.bestStreak ?: 0}", "Best streak", c.flameInk, Modifier.weight(1f))
-                StatTile("${groups.sumOf { it.freezes }}", "Freezes", c.iceInk, Modifier.weight(1f))
-                StatTile("${app.askday.data.Social.waitingAsksTotal(db, now)}", "Asks waiting", c.ink, Modifier.weight(1f))
-            }
-            val quickLeft = app.askday.data.Social.quickQuestions(db, now).count { db.quick[app.askday.data.Social.quickKey(now, it)] == null }
-            if (quickLeft > 0) {
-                Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Brand.sun).tap(scaleTo = 0.98f) { Nav.tab(Route.Discover) }.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    AskIcon(Ico.Spark, Color.White, 22.dp)
-                    Column(Modifier.weight(1f)) {
-                        Txt("$quickLeft quick questions today", 15, FontWeight.Bold, Color.White)
-                        Txt("Answer to see what people around the world said", 13, color = Color.White.copy(alpha = 0.92f))
-                    }
-                }
-            }
-            SeasonBanner()
-            DailyRituals()
-            if (groups.isNotEmpty()) Label("Your groups · ${toAnswer} to answer · next unlock ${nextUnlock?.let { shortLeft(it - now) } ?: "—"}")
-
-            if (recapGroup != null) {
-                GradientBox(Modifier.fillMaxWidth().tap { Nav.push(Route.Recap(recapGroup.id)) }, RoundedCornerShape(22.dp)) {
-                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
-                            AskIcon(Ico.Story, Color.White, 22.dp)
-                        }
-                        Column(Modifier.weight(1f)) {
-                            Txt("Your week in ${recapGroup.name}", 15, FontWeight.Bold, Color.White)
-                            Txt("Tap to watch your weekly recap.", 13, color = Brand.onHeroMuted)
-                        }
-                    }
-                }
-            }
 
             if (groups.isEmpty()) {
                 AskCard(padding = androidx.compose.foundation.layout.PaddingValues(24.dp), gap = 14.dp) {
                     Display("Start a group with your people", 26)
                     Txt("Create a group and your first question arrives right away. Sample friends join so you can try everything.", 15, color = c.muted, lineHeight = 22.sp)
                     AskButton("Create a group", style = BtnStyle.Hero) { Nav.push(Route.NewGroup) }
+                }
+            } else {
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Txt("Your groups", 18, FontWeight.Bold, modifier = Modifier.weight(1f))
+                    Txt(
+                        if (toAnswer > 0) "$toAnswer to answer" else "next unlock ${nextUnlock?.let { shortLeft(it - now) } ?: "—"}",
+                        14, color = c.muted,
+                    )
                 }
             }
 
@@ -394,16 +358,31 @@ fun TodayScreen() {
                     Modifier.fillMaxWidth().tap(label = "${g.name}, ${s.label}", scaleTo = 0.98f) { Nav.push(Route.Group(g.id)) },
                     border = if (s.risk) c.riskLine else c.line,
                     glow = s.urgent,
+                    padding = androidx.compose.foundation.layout.PaddingValues(14.dp),
+                    gap = 10.dp,
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Txt(g.name, 17, FontWeight.Bold, maxLines = 1, modifier = Modifier.weight(1f))
-                        if (g.freezes > 0) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                                AskIcon(Ico.Snowflake, c.iceInk, 14.dp)
-                                Txt("${g.freezes}", 13, FontWeight.Bold, c.iceInk)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Box(Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(avatarColor(g.id)), contentAlignment = Alignment.Center) {
+                            Txt(initials(g.name), 16, FontWeight.Bold, Brand.avatarInk)
+                        }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Txt(g.name, 16, FontWeight.Bold, maxLines = 1, modifier = Modifier.weight(1f))
+                                if (g.freezes > 0) {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        AskIcon(Ico.Snowflake, c.iceInk, 14.dp)
+                                        Txt("${g.freezes}", 13, FontWeight.Bold, c.iceInk)
+                                    }
+                                }
+                                StreakChip(g.streak, compact = true)
+                            }
+                            if (q != null && g.memberIds.isNotEmpty()) {
+                                val share = (q.answeredBy.size.toFloat() / g.memberIds.size).coerceIn(0f, 1f)
+                                Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(c.chip)) {
+                                    Box(Modifier.fillMaxWidth(share).fillMaxHeight().clip(CircleShape).background(Brand.mint))
+                                }
                             }
                         }
-                        StreakChip(g.streak, compact = true)
                     }
                     if (s.urgent && q != null) Txt(q.text, 15, color = c.ink2, lineHeight = 21.sp, maxLines = 2)
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -413,45 +392,39 @@ fun TodayScreen() {
                     }
                 }
             }
-            if (groups.isNotEmpty()) AdBanner()
-        }
-    }
-}
 
-// ---------------------------------------------------------------- tab bar
-
-@Composable
-fun TabBar(route: Route) {
-    val c = colors
-    Box(Modifier.fillMaxSize().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp), contentAlignment = Alignment.BottomCenter) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .height(66.dp)
-                .shadow(14.dp, RoundedCornerShape(24.dp))
-                .clip(RoundedCornerShape(24.dp))
-                .background(c.bar)
-                .border(1.dp, c.line, RoundedCornerShape(24.dp)),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            val tabs = listOf(Triple(Route.Today, "Today", Ico.Sun), Triple(Route.Friends, "Friends", Ico.Groups), Triple(Route.Groups, "Groups", Ico.Chat), Triple(Route.Discover, "Discover", Ico.Spark), Triple(Route.Me, "Me", Ico.User))
-            for ((r, label, icon) in tabs) {
-                val active = r == route || (r == Route.Me && route == Route.History)
-                Row(
-                    Modifier
-                        .height(46.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .then(if (active) Modifier.background(Brand.hero) else Modifier.background(Color.Transparent))
-                        .tap(label = label, scaleTo = 0.9f) { if (r != route) Nav.tab(r) }
-                        .padding(horizontal = if (active) 14.dp else 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    AskIcon(icon, if (active) Color.White else c.muted, 21.dp)
-                    if (active) Txt(label, 14, FontWeight.Bold, Color.White)
+            if (recapGroup != null) {
+                GradientBox(Modifier.fillMaxWidth().tap { Nav.push(Route.Recap(recapGroup.id)) }, RoundedCornerShape(22.dp)) {
+                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(Brand.onHero.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
+                            AskIcon(Ico.Story, Brand.onHero, 22.dp)
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Txt("Your week in ${recapGroup.name}", 15, FontWeight.Bold, Brand.onHero)
+                            Txt("Tap to watch your weekly recap.", 13, color = Brand.onHeroMuted)
+                        }
+                    }
                 }
             }
+
+            DailyRituals()
+
+            val quickLeft = app.askday.data.Social.quickQuestions(db, now).count { db.quick[app.askday.data.Social.quickKey(now, it)] == null }
+            if (quickLeft > 0) {
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Brand.sun).tap(scaleTo = 0.98f) { Nav.tab(Route.Discover) }.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    AskIcon(Ico.Spark, Brand.onHero, 22.dp)
+                    Column(Modifier.weight(1f)) {
+                        Txt("$quickLeft quick questions today", 15, FontWeight.Bold, Brand.onHero)
+                        Txt("Answer to see what people around the world said", 13, color = Brand.onHeroMuted)
+                    }
+                }
+            }
+            SeasonBanner()
+            if (groups.isNotEmpty()) AdBanner()
         }
     }
 }

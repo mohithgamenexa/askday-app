@@ -32,6 +32,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -61,7 +62,10 @@ import java.util.Calendar
 
 // ------------------------------------------------------ the Daily section
 
-/** Today's rituals, shown as cards on the Today screen. */
+/**
+ * Today's rituals as one card: five rings, filled when done. Photo and Draw it open their
+ * own screens; mood, challenge and battle open right under the rings.
+ */
 @Composable
 fun DailyRituals() {
     val c = colors
@@ -69,113 +73,135 @@ fun DailyRituals() {
     val now = rememberNow(30_000)
     val day = Social.dayKey(now)
     val haptics = rememberHaptics()
-    Label("Daily")
-
-    // Photo of the day
     val photo = db.photos[day]
-    AskCard(Modifier.fillMaxWidth().tap(scaleTo = 0.98f, label = "Photo of the day") { Nav.push(Route.Photo) }, gap = 10.dp) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            GradientBox(Modifier.size(44.dp), RoundedCornerShape(14.dp)) { AskIcon(Ico.Camera, Color.White, 22.dp, modifier = Modifier.align(Alignment.Center)) }
-            Column(Modifier.weight(1f)) {
-                Label("Photo of the day")
-                Txt(Rituals.photoPrompt(day), 15, FontWeight.Bold)
-            }
-            if (photo != null) AskIcon(Ico.Check, c.okInk, 18.dp, 2.4f) else AskIcon(Ico.Chevron, c.muted, 16.dp)
-        }
-        if (photo != null) PhotoView(photo.back, Modifier.fillMaxWidth().height(140.dp))
-    }
-
-    // Mood check-in
     val mood = db.moods[day]
-    AskCard(gap = 10.dp) {
-        Label("How are you feeling?")
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (m in Mood.entries) {
-                val on = mood == m.name
-                Column(
-                    Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(if (on) Color(m.color).copy(alpha = 0.18f) else c.chip)
-                        .border(if (on) 2.dp else 0.dp, if (on) Color(m.color) else Color.Transparent, RoundedCornerShape(14.dp))
-                        .tap(label = m.label) {
-                            act { Rituals.setMood(it, m, System.currentTimeMillis()) }
-                            Services.log("mood_set", "mood" to m.name)
-                        }.padding(vertical = 10.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Box(Modifier.size(18.dp).clip(CircleShape).background(Color(m.color)))
-                    Txt(m.label, 11, FontWeight.Bold, if (on) c.ink else c.muted)
-                }
-            }
-        }
-        if (mood != null) {
-            val g = Rituals.groupMoods(db, now)
-            val total = g.values.sum().coerceAtLeast(1)
-            Txt("Your friends today", 12, FontWeight.Bold, c.muted)
-            Row(Modifier.fillMaxWidth().height(10.dp).clip(CircleShape)) {
-                for ((m, n) in g) if (n > 0) Box(Modifier.weight(n.toFloat() / total).fillMaxSize().background(Color(m.color)))
-            }
-        }
-    }
-
-    // Daily challenge
     val done = db.challenges[day] != null
-    AskCard(gap = 10.dp) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) { Label("Today’s challenge") }
-            Txt("${Rituals.challengeStreak(db, now)}-day streak", 12, FontWeight.Bold, c.flameInk)
-        }
-        Txt(Rituals.challenge(day), 16, FontWeight.Bold, lineHeight = 21.sp)
-        if (done) Pill("Done today", c.okBg, c.okInk)
-        else AskButton("I did it", style = BtnStyle.Soft) {
-            act { Rituals.completeChallenge(it, System.currentTimeMillis()) }
-            haptics(true)
-            Services.log("challenge_done")
-        }
-    }
-
-    // This-or-that battle
     val battle = Rituals.battle(day)
     val vote = db.battles[day]
     val revealed = Calendar.getInstance().get(Calendar.HOUR_OF_DAY) >= Rituals.BATTLE_REVEAL_HOUR
-    AskCard(gap = 10.dp) {
-        Label("Today’s battle · everyone")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for ((i, side) in listOf(battle.left, battle.right).withIndex()) {
-                val on = vote == i
-                val pct = if (i == 0) Rituals.battleLeftPercent(day) else 100 - Rituals.battleLeftPercent(day)
+    val doodle = db.doodles[day]
+    var open by rememberSaveable { mutableStateOf<String?>(null) }
+
+    val items = listOf(
+        DailyItem("photo", "Photo", Ico.Camera, photo != null) { Nav.push(Route.Photo) },
+        DailyItem("mood", "Mood", Ico.Heart, mood != null) { open = if (open == "mood") null else "mood" },
+        DailyItem("challenge", "Challenge", Ico.Flag, done) { open = if (open == "challenge") null else "challenge" },
+        DailyItem("battle", "Battle", Ico.Swap, vote != null) { open = if (open == "battle") null else "battle" },
+        DailyItem("doodle", "Draw it", Ico.Pen, doodle != null) { Nav.push(Route.Doodle) },
+    )
+    AskCard(gap = 14.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Txt("Daily", 18, FontWeight.Bold, modifier = Modifier.weight(1f))
+            Txt("${items.count { it.done }} of ${items.size} done", 14, color = c.muted)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            for (it in items) {
+                val selected = open == it.id
                 Column(
-                    Modifier.weight(1f).height(72.dp).clip(RoundedCornerShape(16.dp))
-                        .then(if (on) Modifier.background(Brand.hero) else Modifier.background(c.chip))
-                        .tap(enabled = vote == null, label = side) {
-                            act { Rituals.voteBattle(it, i, System.currentTimeMillis()) }
-                            haptics(false)
-                            Services.log("battle_vote")
-                        },
+                    Modifier.tap(label = it.label + if (it.done) ", done" else "", onClick = it.onTap),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Txt(side, 16, FontWeight.Bold, if (on) Color.White else c.ink)
-                    if (vote != null && revealed) Txt("$pct%", 13, FontWeight.Bold, if (on) Color.White else c.muted, tabular = true)
+                    Box(
+                        Modifier.size(50.dp).clip(CircleShape)
+                            .then(
+                                when {
+                                    it.done -> Modifier.background(Brand.mint)
+                                    selected -> Modifier.background(c.btnBg)
+                                    else -> Modifier.border(2.dp, c.line2, CircleShape)
+                                },
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        when {
+                            it.done -> AskIcon(Ico.Check, Brand.onHero, 20.dp, 2.6f)
+                            selected -> AskIcon(it.icon, c.btnFg, 20.dp)
+                            else -> AskIcon(it.icon, c.ink, 20.dp)
+                        }
+                    }
+                    Txt(it.label, 12, if (selected) FontWeight.Bold else FontWeight.Medium, if (selected) c.ink else c.muted, maxLines = 1)
                 }
             }
         }
-        Txt(if (vote == null) "Pick a side. Results reveal at 9 PM." else if (revealed) "Results are in." else "Voted. Results reveal at 9 PM.", 13, color = c.muted)
     }
 
-    // Draw it
-    val doodle = db.doodles[day]
-    AskCard(Modifier.fillMaxWidth().tap(scaleTo = 0.98f, label = "Draw it") { Nav.push(Route.Doodle) }, gap = 10.dp) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(Brand.sun), contentAlignment = Alignment.Center) { AskIcon(Ico.Spark, Color.White, 22.dp) }
-            Column(Modifier.weight(1f)) {
-                Label("Draw it")
-                Txt(Rituals.doodlePrompt(day), 15, FontWeight.Bold)
+    when (open) {
+        "mood" -> {
+            AskCard(gap = 10.dp) {
+                Label("How are you feeling?")
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    for (m in Mood.entries) {
+                        val on = mood == m.name
+                        Column(
+                            Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(if (on) Color(m.color).copy(alpha = 0.18f) else c.chip)
+                                .border(if (on) 2.dp else 0.dp, if (on) Color(m.color) else Color.Transparent, RoundedCornerShape(14.dp))
+                                .tap(label = m.label) {
+                                    act { Rituals.setMood(it, m, System.currentTimeMillis()) }
+                                    Services.log("mood_set", "mood" to m.name)
+                                }.padding(vertical = 10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Box(Modifier.size(18.dp).clip(CircleShape).background(Color(m.color)))
+                            Txt(m.label, 11, FontWeight.Bold, if (on) c.ink else c.muted)
+                        }
+                    }
+                }
+                if (mood != null) {
+                    val g = Rituals.groupMoods(db, now)
+                    val total = g.values.sum().coerceAtLeast(1)
+                    Txt("Your friends today", 12, FontWeight.Bold, c.muted)
+                    Row(Modifier.fillMaxWidth().height(10.dp).clip(CircleShape)) {
+                        for ((m, n) in g) if (n > 0) Box(Modifier.weight(n.toFloat() / total).fillMaxSize().background(Color(m.color)))
+                    }
+                }
             }
-            if (doodle != null) AskIcon(Ico.Check, c.okInk, 18.dp, 2.4f) else AskIcon(Ico.Chevron, c.muted, 16.dp)
         }
-        if (doodle != null) PhotoView(doodle, Modifier.fillMaxWidth().height(140.dp))
+        "challenge" -> {
+            AskCard(gap = 10.dp) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) { Label("Today’s challenge") }
+                    Txt("${Rituals.challengeStreak(db, now)}-day streak", 12, FontWeight.Bold, c.flameInk)
+                }
+                Txt(Rituals.challenge(day), 16, FontWeight.Bold, lineHeight = 21.sp)
+                if (done) Pill("Done today", c.okBg, c.okInk)
+                else AskButton("I did it", style = BtnStyle.Soft) {
+                    act { Rituals.completeChallenge(it, System.currentTimeMillis()) }
+                    haptics(true)
+                    Services.log("challenge_done")
+                }
+            }
+        }
+        "battle" -> {
+            AskCard(gap = 10.dp) {
+                Label("Today’s battle · everyone")
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for ((i, side) in listOf(battle.left, battle.right).withIndex()) {
+                        val on = vote == i
+                        val pct = if (i == 0) Rituals.battleLeftPercent(day) else 100 - Rituals.battleLeftPercent(day)
+                        Column(
+                            Modifier.weight(1f).height(72.dp).clip(RoundedCornerShape(16.dp))
+                                .then(if (on) Modifier.background(Brand.hero) else Modifier.background(c.chip))
+                                .tap(enabled = vote == null, label = side) {
+                                    act { Rituals.voteBattle(it, i, System.currentTimeMillis()) }
+                                    haptics(false)
+                                    Services.log("battle_vote")
+                                },
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+                        ) {
+                            Txt(side, 16, FontWeight.Bold, if (on) Brand.onHero else c.ink)
+                            if (vote != null && revealed) Txt("$pct%", 13, FontWeight.Bold, if (on) Brand.onHero else c.muted, tabular = true)
+                        }
+                    }
+                }
+                Txt(if (vote == null) "Pick a side. Results reveal at 9 PM." else if (revealed) "Results are in." else "Voted. Results reveal at 9 PM.", 13, color = c.muted)
+            }
+        }
     }
 }
+
+private class DailyItem(val id: String, val label: String, val icon: Ico, val done: Boolean, val onTap: () -> Unit)
 
 // ------------------------------------------------------- photo of the day
 
@@ -333,36 +359,64 @@ fun DoodleScreen() {
 fun PlayView(g: GroupRec) {
     val c = colors
     val db = LocalDB.current
+    val now = rememberNow(30_000)
     val trivia = Rituals.trivia(db, g.id)
     val guesses = Rituals.guessScores(db, g.id)
+    val plan = db.plans[g.id].orEmpty().maxByOrNull { it.createdAt }
+    val event = app.askday.data.Waves.activeEvent(db, g.id, now)
+    val reactions = db.customReactions[g.id].orEmpty()
+    var open by rememberSaveable(g.id) { mutableStateOf<String?>(null) }
+    fun toggle(id: String) { open = if (open == id) null else id }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        AskCard(gap = 10.dp) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                GradientBox(Modifier.size(44.dp), RoundedCornerShape(14.dp)) { AskIcon(Ico.Brain, Color.White, 22.dp, modifier = Modifier.align(Alignment.Center)) }
-                Column(Modifier.weight(1f)) {
-                    Txt("Group trivia", 16, FontWeight.Bold)
-                    Txt(if (trivia.isEmpty()) "Answer a few days of questions to unlock trivia about your group." else "${trivia.size} questions about what your group said. Best: ${db.trivia[g.id] ?: 0}", 13, color = c.muted, lineHeight = 18.sp)
+        PlayExtras(g, "poll")
+        TileGrid(
+            listOf(
+                TileSpec(
+                    "Group trivia",
+                    if (trivia.isEmpty()) "Unlocks after a few days" else "${trivia.size} questions · best ${db.trivia[g.id] ?: 0}",
+                    Ico.Brain, Tiles.mint, open == "trivia",
+                ) { if (trivia.isNotEmpty()) Nav.push(Route.Trivia(g.id)) else toggle("trivia") },
+                TileSpec(
+                    "Guess the group",
+                    guesses.firstOrNull()?.let { (uid, n) -> "${if (uid == db.me) "You lead" else (db.person(uid)?.name ?: "Friend") + " leads"}: $n right" } ?: "No right guesses yet",
+                    Ico.Crown, Tiles.lemon, open == "guess",
+                ) { toggle("guess") },
+                TileSpec(
+                    "Plans",
+                    plan?.let { "${it.title} · ${it.votes.size} vote${if (it.votes.size == 1) "" else "s"}" } ?: "Make a plan together",
+                    Ico.Flag, Tiles.coral, open == "plans",
+                ) { toggle("plans") },
+                TileSpec("Event mode", event?.let { "${it.name} · ${it.photos.size} photos" } ?: "Start a one-day event", Ico.Camera, Tiles.blue, open == "event") { toggle("event") },
+                TileSpec(
+                    "Custom reactions",
+                    if (reactions.isEmpty()) "Your group’s own three, under every answer" else reactions.joinToString(" · "),
+                    Ico.Laugh, Tiles.pink, open == "reactions", wide = true,
+                ) { toggle("reactions") },
+            ),
+        )
+        when (open) {
+            "trivia" -> AskCard(gap = 8.dp) {
+                Txt("Group trivia", 16, FontWeight.Bold)
+                Txt("Answer a few days of questions to unlock trivia about what your group said.", 14, color = c.muted, lineHeight = 20.sp)
+            }
+            "guess" -> AskCard(gap = 10.dp) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AskIcon(Ico.Crown, c.goldInk, 18.dp)
+                    Txt("Knows the group best", 15, FontWeight.Bold)
+                }
+                Txt("Guess the group’s top pick when you vote on a poll. Right guesses score here.", 13, color = c.muted, lineHeight = 18.sp)
+                if (guesses.isEmpty()) Txt("No correct guesses yet.", 14, color = c.muted)
+                guesses.take(5).forEachIndexed { i, (uid, n) ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Txt("${i + 1}", 14, FontWeight.Bold, if (i == 0) c.goldInk else c.muted, tabular = true)
+                        Avatar(uid, db.person(uid)?.name, db.person(uid)?.photo, 30.dp)
+                        Txt(if (uid == db.me) "You" else db.person(uid)?.name ?: "Friend", 15, FontWeight.Bold, modifier = Modifier.weight(1f))
+                        Txt("$n right", 13, FontWeight.Bold, c.muted, tabular = true)
+                    }
                 }
             }
-            if (trivia.isNotEmpty()) AskButton("Play trivia", style = BtnStyle.Hero) { Nav.push(Route.Trivia(g.id)) }
+            "plans", "event", "reactions" -> PlayExtras(g, open!!)
         }
-        AskCard(gap = 10.dp) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AskIcon(Ico.Crown, c.goldInk, 18.dp)
-                Txt("Knows the group best", 15, FontWeight.Bold)
-            }
-            Txt("Guess the group’s top pick when you vote on a poll. Right guesses score here.", 13, color = c.muted, lineHeight = 18.sp)
-            if (guesses.isEmpty()) Txt("No correct guesses yet.", 14, color = c.muted)
-            guesses.take(5).forEachIndexed { i, (uid, n) ->
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Txt("${i + 1}", 14, FontWeight.Bold, if (i == 0) c.goldInk else c.muted, tabular = true)
-                    Avatar(uid, db.person(uid)?.name, db.person(uid)?.photo, 30.dp)
-                    Txt(if (uid == db.me) "You" else db.person(uid)?.name ?: "Friend", 15, FontWeight.Bold, modifier = Modifier.weight(1f))
-                    Txt("$n right", 13, FontWeight.Bold, c.muted, tabular = true)
-                }
-            }
-        }
-        PlayExtras(g)
     }
 }
 

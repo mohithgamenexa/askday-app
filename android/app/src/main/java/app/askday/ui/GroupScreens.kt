@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -292,10 +293,27 @@ fun GroupScreen(groupId: String, questionId: String?, startTab: String? = null) 
         val waiting = app.askday.data.Social.waitingAsks(db, groupId, System.currentTimeMillis()).size
         if (questionId == null) {
             Box(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 14.dp)) {
-                Segmented(listOf(Triple("question", "Question", null), Triple("asks", if (waiting > 0) "Asks · $waiting" else "Asks", null), Triple("board", "Board", null), Triple("play", "Play", null)), tab) { tab = it }
+                // Three sections. Asks live inside Today and open from the card below.
+                Segmented(listOf(Triple("question", "Today", null), Triple("play", "Play", null), Triple("board", "Board", null)), if (tab == "asks") "question" else tab) { tab = it }
             }
         }
-        if (questionId == null) Box(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp)) { BirthdayCard(g) }
+        if (questionId == null && tab == "question") {
+            Box(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp)) { BirthdayCard(g) }
+            Row(
+                Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp))
+                    .background(if (waiting > 0) Brand.violet else c.surface)
+                    .then(if (waiting > 0) Modifier else Modifier.border(1.dp, c.line, RoundedCornerShape(20.dp)))
+                    .tap(label = "Open Asks", scaleTo = 0.98f) { tab = "asks" }
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                val fg = if (waiting > 0) Brand.onHero else c.ink
+                AskIcon(Ico.Chat, fg, 18.dp)
+                Txt(if (waiting > 0) "$waiting Ask${if (waiting == 1) "" else "s"} waiting for you" else "Asks from the group", 15, FontWeight.Bold, fg, modifier = Modifier.weight(1f))
+                AskIcon(Ico.Chevron, fg, 16.dp)
+            }
+        }
         if (tab == "asks" && questionId == null) {
             AsksView(g)
             return@AskScreen
@@ -361,18 +379,18 @@ private fun QuestionView(g: GroupRec, q: QuestionRec, myAnswer: Answer?, me: Str
         }
 
         GradientBox(Modifier.fillMaxWidth().graphicsLayer { translationY = rise.value }) {
-            Box(Modifier.offset(x = 230.dp, y = (-40).dp).size(180.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12f)))
+            Box(Modifier.offset(x = 230.dp, y = (-40).dp).size(180.dp).clip(CircleShape).background(Brand.onHero.copy(alpha = 0.12f)))
             Column(Modifier.padding(start = 22.dp, end = 22.dp, top = 26.dp, bottom = 22.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 Label(
                     (if (canAnswer && q.id == g.currentId) "Today’s question" else if (canAnswer) "Day ${q.day} · catching up" else "Day ${q.day}") + (q.askedBy?.let { " · asked by " + if (it == me) "you" else db.person(it)?.name ?: "a member" } ?: ""),
                     Brand.onHeroMuted,
                 )
-                Display(q.text, 33, Color.White)
+                Display(q.text, 33, Brand.onHero)
                 if (!q.unlocked) {
                     Row(verticalAlignment = Alignment.Bottom) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Txt("Answers unlock in", 12, FontWeight.Medium, Brand.onHeroMuted)
-                            Display(formatCountdown(q.unlockAt - now), 30, Color.White)
+                            Display(formatCountdown(q.unlockAt - now), 30, Brand.onHero)
                         }
                         if (hidden > 0) {
                             Row(
@@ -380,8 +398,8 @@ private fun QuestionView(g: GroupRec, q: QuestionRec, myAnswer: Answer?, me: Str
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
-                                AskIcon(Ico.Lock, Color.White, 14.dp, 2.2f)
-                                Txt("$hidden answer${if (hidden == 1) "" else "s"} hidden", 13, FontWeight.Bold, Color.White)
+                                AskIcon(Ico.Lock, Brand.onHero, 14.dp, 2.2f)
+                                Txt("$hidden answer${if (hidden == 1) "" else "s"} hidden", 13, FontWeight.Bold, Brand.onHero)
                             }
                         }
                     }
@@ -573,7 +591,7 @@ private fun AnswersView(g: GroupRec, q: QuestionRec, me: String) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    GradientBox(Modifier.size(40.dp), RoundedCornerShape(13.dp)) { AskIcon(Ico.Game, Color.White, 18.dp, modifier = Modifier.align(Alignment.Center)) }
+                    GradientBox(Modifier.size(40.dp), RoundedCornerShape(13.dp)) { AskIcon(Ico.Game, Brand.onHero, 18.dp, modifier = Modifier.align(Alignment.Center)) }
                     Column(Modifier.weight(1f)) {
                         Txt("Who said it?", 15, FontWeight.Bold)
                         Txt(if (game != null) "Your best: ${game.score} of ${game.total}. Play again?" else "Guess who wrote each answer.", 13, color = c.muted)
@@ -611,7 +629,7 @@ private fun AnswersView(g: GroupRec, q: QuestionRec, me: String) {
                         replyTo = null
                     },
                     CircleShape,
-                ) { AskIcon(Ico.Send, Color.White, 20.dp, 2.2f, modifier = Modifier.align(Alignment.Center)) }
+                ) { AskIcon(Ico.Send, Brand.onHero, 20.dp, 2.2f, modifier = Modifier.align(Alignment.Center)) }
             }
         }
     }
@@ -713,7 +731,7 @@ private fun ChatBubble(m: Comment, mine: Boolean, nameOf: (String) -> String) {
                 .padding(horizontal = 14.dp, vertical = 10.dp),
         ) {
             if (!mine) Txt(nameOf(m.uid), 12, FontWeight.Bold, c.muted)
-            Txt(m.text, 15, color = if (mine) Color.White else c.ink, lineHeight = 21.sp)
+            Txt(m.text, 15, color = if (mine) Brand.onHero else c.ink, lineHeight = 21.sp)
         }
     }
 }
@@ -763,30 +781,67 @@ fun LeaderboardView(g: GroupRec) {
     val db = LocalDB.current
     val board = app.askday.data.Social.leaderboard(db, g.id, System.currentTimeMillis())
     val me = db.me
+    fun nameOf(uid: String) = if (uid == me) "You" else db.person(uid)?.name ?: "Friend"
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        GroupGoalCard(g)
-        RewardedFreezeCard(g)
-        Txt("The last 30 days in ${g.name}", 14, color = c.muted)
-        for ((title, icon, list, unit) in listOf(
-            Quad("Most consistent", Ico.Flame, board.consistent, "answers"),
-            Quad("Funniest", Ico.Laugh, board.funniest, "laughs"),
-            Quad("Early bird", Ico.Sun, board.earliest, "times first"),
-        )) {
-            AskCard(gap = 10.dp) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AskIcon(icon, Brand.accent, 18.dp)
-                    Txt(title, 15, FontWeight.Bold)
-                }
-                if (list.isEmpty()) Txt("No one yet. Answer to get on the board.", 14, color = c.muted)
-                list.forEachIndexed { i, l ->
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Txt("${i + 1}", 14, FontWeight.Bold, if (i == 0) c.goldInk else c.muted, tabular = true)
-                        Avatar(l.uid, db.person(l.uid)?.name, db.person(l.uid)?.photo, 30.dp)
-                        Txt(if (l.uid == me) "You" else db.person(l.uid)?.name ?: "Friend", 15, FontWeight.Bold, modifier = Modifier.weight(1f))
-                        Txt("${l.value} $unit", 13, FontWeight.Bold, c.muted, tabular = true)
+        // Streak
+        GradientBox(Modifier.fillMaxWidth(), RoundedCornerShape(26.dp)) {
+            Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Label("Group streak", Brand.onHero)
+                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Display("${g.streak}", 48, Brand.onHero)
+                        Txt(if (g.streak == 1) "day" else "days", 17, FontWeight.Bold, Brand.onHero, modifier = Modifier.padding(bottom = 8.dp))
                     }
+                    Txt("Best ever: ${maxOf(g.bestStreak, g.streak)} days", 14, color = Brand.onHeroMuted)
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(Modifier.size(52.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.6f)), contentAlignment = Alignment.Center) {
+                        AskIcon(Ico.Snowflake, Brand.onHero, 24.dp)
+                    }
+                    Txt("${g.freezes} freeze${if (g.freezes == 1) "" else "s"} saved", 12, FontWeight.Bold, Brand.onHero)
                 }
             }
+        }
+        GroupGoalCard(g)
+        RewardedFreezeCard(g)
+
+        // Awards
+        Row(verticalAlignment = Alignment.Bottom) {
+            Txt("Awards", 18, FontWeight.Bold, modifier = Modifier.weight(1f))
+            Txt("last 30 days", 14, color = c.muted)
+        }
+        AskCard(padding = androidx.compose.foundation.layout.PaddingValues(0.dp), gap = 0.dp) {
+            val awards = listOf(
+                Quad("Most consistent", Ico.Flame, board.consistent, "answers"),
+                Quad("Funniest", Ico.Laugh, board.funniest, "laughs"),
+                Quad("Early bird", Ico.Sun, board.earliest, "times first"),
+            )
+            awards.forEachIndexed { idx, (title, icon, list, unit) ->
+                if (idx > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
+                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    val top = list.firstOrNull()
+                    if (top != null) Avatar(top.uid, db.person(top.uid)?.name, db.person(top.uid)?.photo, 44.dp)
+                    else Box(Modifier.size(44.dp).clip(CircleShape).background(c.chip), contentAlignment = Alignment.Center) { AskIcon(icon, c.muted, 20.dp) }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            AskIcon(icon, c.muted, 13.dp)
+                            Txt(title, 12, FontWeight.Bold, c.muted)
+                        }
+                        Txt(top?.let { nameOf(it.uid) } ?: "No one yet", 16, FontWeight.Bold)
+                        if (list.size > 1) Txt(list.drop(1).take(2).mapIndexed { i, l -> "${i + 2}. ${nameOf(l.uid)}" }.joinToString("  ·  "), 12, color = c.muted, maxLines = 1)
+                        else if (top == null) Txt("Answer to get on the board.", 12, color = c.muted)
+                    }
+                    if (top != null) Pill("${top.value} ${if (top.value == 1) unit.replace("answers", "answer").replace("laughs", "laugh").replace("times", "time") else unit}", c.okBg, c.okInk)
+                }
+            }
+        }
+
+        // Keepsakes of the group
+        val album = app.askday.data.Waves.album(db, g.id).size
+        Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            ColorTile(TileSpec("Album", "$album photo${if (album == 1) "" else "s"}", Ico.Camera, Tiles.blue) { Nav.push(Route.Album(g.id)) }, Modifier.weight(1f).fillMaxHeight())
+            ColorTile(TileSpec("Recap", "Your week", Ico.Story, Tiles.violet) { Nav.push(Route.Recap(g.id)) }, Modifier.weight(1f).fillMaxHeight())
+            ColorTile(TileSpec("Past", "Questions", Ico.Clock, Tiles.lemon) { Nav.push(Route.GroupHistory(g.id)) }, Modifier.weight(1f).fillMaxHeight())
         }
     }
 }

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -72,11 +73,11 @@ private fun DB.topAnswer(groupId: String, q: QuestionRec): app.askday.data.Answe
 }
 
 @Composable
-fun HistoryScreen() {
+fun HistoryScreen(startGroup: String? = null) {
     val c = colors
     val db = LocalDB.current
     val groups = db.groupsSorted()
-    var selected by remember { mutableStateOf<String?>(null) }
+    var selected by remember { mutableStateOf(startGroup) }
     val g = groups.firstOrNull { it.id == selected } ?: groups.firstOrNull()
     val me = db.me ?: ""
     val today = SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(Date())
@@ -86,8 +87,9 @@ fun HistoryScreen() {
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 130.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Display("History", 36, modifier = Modifier.weight(1f))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (startGroup != null) BackBtn { Nav.pop() }
+                Display(if (startGroup != null) "Past questions" else "History", if (startGroup != null) 24 else 36, modifier = Modifier.weight(1f))
                 if (g != null) {
                     Row(
                         Modifier.height(40.dp).clip(RoundedCornerShape(14.dp)).background(c.btnBg).tap { Nav.push(Route.Recap(g.id)) }.padding(horizontal = 14.dp),
@@ -179,58 +181,58 @@ fun ProfileScreen() {
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 130.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
+            // Header
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Box(Modifier.clip(CircleShape).background(Brand.hero).padding(3.dp)) { Avatar(p.id, p.name, p.photo, 70.dp) }
-                Column(Modifier.weight(1f)) {
-                    Display(p.name, 28, maxLines = 1)
-                    Txt((p.username?.let { "@$it · " } ?: "") + (if (app.askday.services.PhoneAuth.isGuest) "Guest · " else "") + "Joined " + SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(Date(p.createdAt)), 14, color = c.muted)
+                Box(Modifier.clip(CircleShape).background(Brand.mint).padding(3.dp)) {
+                    Box(Modifier.clip(CircleShape).background(c.bg).padding(2.dp)) { Avatar(p.id, p.name, p.photo, 72.dp) }
                 }
-                Box(
-                    Modifier.height(40.dp).clip(RoundedCornerShape(12.dp)).background(c.surface).border(1.5.dp, c.line2, RoundedCornerShape(12.dp))
-                        .tap { Nav.push(Route.EditProfile) }.padding(horizontal = 14.dp),
-                    contentAlignment = Alignment.Center,
-                ) { Txt("Edit", 13, FontWeight.Bold) }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Display(p.name, 28, maxLines = 1)
+                    Txt((p.username?.let { "@$it · " } ?: "") + (if (app.askday.services.PhoneAuth.isGuest) "Guest · " else "") + "Joined " + SimpleDateFormat("MMM yyyy", Locale.getDefault()).format(Date(p.createdAt)), 13, color = c.muted, maxLines = 1)
+                    db.status?.let { st ->
+                        Box(Modifier.clip(CircleShape).background(c.okBg).padding(horizontal = 10.dp, vertical = 4.dp)) { Txt(st, 12, FontWeight.Bold, c.okInk, maxLines = 1) }
+                    }
+                }
+                IconBtn(Ico.Pen, "Edit profile", size = 44.dp) { Nav.push(Route.EditProfile) }
             }
 
+            // Level
+            val xp = app.askday.data.Waves.xp(db)
+            val level = app.askday.data.Waves.level(xp)
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(c.btnBg).padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Box(Modifier.size(54.dp).clip(CircleShape).background(Brand.mint), contentAlignment = Alignment.Center) { Display("$level", 24, Brand.onHero) }
+                    Column(Modifier.weight(1f)) {
+                        Txt("Level $level", 18, FontWeight.Bold, c.btnFg)
+                        Txt("${100 - xp % 100} XP to level ${level + 1} · $xp XP total", 13, color = c.btnFg.copy(alpha = 0.7f))
+                    }
+                }
+                Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(c.btnFg.copy(alpha = 0.16f))) {
+                    Box(Modifier.fillMaxWidth(app.askday.data.Waves.levelProgress(xp)).fillMaxHeight().clip(CircleShape).background(Brand.mint))
+                }
+            }
+
+            // Stats
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for ((value, label, tint) in listOf(
-                    Triple(p.stats.bestStreak, "Best streak", c.flameInk),
-                    Triple(p.stats.answers, "Answers", c.ink),
-                    Triple(db.groupsSorted().size, "Groups", c.ink),
+                    Triple("${BADGES.count { it.id in p.badges }}/${BADGES.size}", "Badges", c.goldInk),
+                    Triple("${p.stats.bestStreak}", "Best streak", c.flameInk),
+                    Triple("${p.stats.answers}", "Answers", c.ink),
+                    Triple("${db.groupsSorted().size}", "Groups", c.ink),
                 )) {
                     Column(
-                        Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(c.surface).border(1.dp, c.line, RoundedCornerShape(18.dp)).padding(vertical = 14.dp),
+                        Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(c.surface).border(1.dp, c.line, RoundedCornerShape(18.dp)).padding(vertical = 12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Display("$value", 26, tint)
-                        Txt(label, 12, color = c.muted)
+                        Display(value, 22, tint, maxLines = 1)
+                        Txt(label, 11, color = c.muted, maxLines = 1)
                     }
                 }
             }
 
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Brand.sun).tap(scaleTo = 0.98f) { Nav.push(Route.Plus) }.padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Txt("Try Askday+ free", 16, FontWeight.Bold, Color.White)
-                    Txt("Unlimited freezes, more Asks, full Memories", 13, color = Color.White.copy(alpha = 0.92f))
-                }
-                AskIcon(Ico.Send, Color.White, 20.dp)
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for ((label, icon, route) in listOf(Triple("Memories", Ico.Clock, Route.Memories), Triple("History", Ico.Story, Route.History))) {
-                    Row(
-                        Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(16.dp)).background(c.surface).border(1.dp, c.line, RoundedCornerShape(16.dp))
-                            .tap { Nav.push(route) }.padding(horizontal = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        AskIcon(icon, Brand.accent, 18.dp)
-                        Txt(label, 15, FontWeight.Bold)
-                    }
-                }
-            }
             if (app.askday.services.PhoneAuth.isGuest) {
                 AskCard(gap = 10.dp, border = c.goldLine) {
                     Txt("You’re using a guest account", 15, FontWeight.Bold)
@@ -238,8 +240,32 @@ fun ProfileScreen() {
                     AskButton("Add phone number", style = BtnStyle.Soft) { Nav.push(Route.LinkPhone) }
                 }
             }
+
+            // Keepsakes
+            Txt("Keepsakes", 18, FontWeight.Bold)
+            val context = androidx.compose.ui.platform.LocalContext.current
+            TileGrid(
+                listOf(
+                    TileSpec("Memories", "${p.stats.answers} answers · on this day", Ico.Clock, Tiles.mint) { Nav.push(Route.Memories) },
+                    TileSpec("Weekly insights", "Your week in answers", Ico.Spark, Tiles.violet) { Nav.push(Route.Insights) },
+                    TileSpec("Time capsule", "A note to future you", Ico.Lock, Tiles.lemon) { Nav.push(Route.Capsule) },
+                    TileSpec("Year in Askday", "Your year, as a story", Ico.Story, Tiles.coral) { Nav.push(Route.Year) },
+                    TileSpec("Make a book", "Your answers as a PDF", Ico.Send, Tiles.blue) { exportBook(context, db) },
+                    TileSpec("History", "Past questions, every group", Ico.Chat, Tiles.pink) { Nav.push(Route.History) },
+                ),
+            )
+
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Brand.sun).tap(scaleTo = 0.98f) { Nav.push(Route.Plus) }.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Txt("Askday+", 17, FontWeight.Bold, Brand.onHero)
+                    Txt("Try it free: unlimited freezes, more Asks, full Memories", 13, color = Brand.onHeroMuted)
+                }
+                Box(Modifier.size(36.dp).clip(CircleShape).background(Brand.onHero), contentAlignment = Alignment.Center) { AskIcon(Ico.Send, Brand.lemon, 18.dp) }
+            }
             MeExtras()
-            db.status?.let { Txt("“$it”", 15, FontWeight.Medium, c.ink2) }
             Row {
                 Box(Modifier.weight(1f)) { Label("Badges") }
                 Txt("${BADGES.count { it.id in p.badges }} of ${BADGES.size}", 13, FontWeight.Bold, c.muted, tabular = true)
@@ -410,7 +436,7 @@ fun GameScreen(groupId: String, questionId: String) {
         }
         if (done) {
             Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
-                GradientBox(Modifier.size(96.dp), RoundedCornerShape(32.dp)) { AskIcon(Ico.Brain, Color.White, 46.dp, modifier = Modifier.align(Alignment.Center)) }
+                GradientBox(Modifier.size(96.dp), RoundedCornerShape(32.dp)) { AskIcon(Ico.Brain, Brand.onHero, 46.dp, modifier = Modifier.align(Alignment.Center)) }
                 Display("$score/${rounds.size}", 56)
                 Display(if (score == rounds.size) "Mind reader!" else if (score * 2 >= rounds.size) "You know your people." else "Plot twist, huh?", 28, align = TextAlign.Center)
                 Txt(if (score == rounds.size) "A perfect score. That’s a badge." else "Come back tomorrow for another round.", 15, color = c.muted, align = TextAlign.Center)
@@ -534,48 +560,48 @@ fun RecapScreen(groupId: String) {
         when (n) {
         0 -> {
             Label("Your week in $name", Brand.onHeroMuted)
-            Display("${r.days}", 96, Color.White)
-            Display("questions in 7 days.", 32, Color.White)
+            Display("${r.days}", 96, Brand.onHero)
+            Display("questions in 7 days.", 32, Brand.onHero)
             Txt("You answered ${r.answered} of them.", 17, color = Brand.onHeroMuted)
         }
         1 -> {
-            AskIcon(Ico.Flame, Color.White, 56.dp, filled = true)
-            Display("${r.streak}", 96, Color.White)
-            Display("day streak.", 32, Color.White)
+            AskIcon(Ico.Flame, Brand.onHero, 56.dp, filled = true)
+            Display("${r.streak}", 96, Brand.onHero)
+            Display("day streak.", 32, Brand.onHero)
             Txt("Everyone was in on ${r.everyoneIn} ${if (r.everyoneIn == 1) "day" else "days"}." + (if (r.frozen > 0) " A freeze saved ${r.frozen} ${if (r.frozen == 1) "day" else "days"}." else ""), 17, color = Brand.onHeroMuted)
             if (r.freezes > 0) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AskIcon(Ico.Snowflake, Color.White, 18.dp)
-                Txt("${r.freezes} freeze${if (r.freezes == 1) "" else "s"} saved for later", 15, FontWeight.Bold, Color.White)
+                AskIcon(Ico.Snowflake, Brand.onHero, 18.dp)
+                Txt("${r.freezes} freeze${if (r.freezes == 1) "" else "s"} saved for later", 15, FontWeight.Bold, Brand.onHero)
             }
         }
         2 -> {
             Label("Answer of the week", Brand.onHeroMuted)
             val top = r.top
-            if (top == null) Display("No reactions yet this week. Go show some love.", 34, Color.White)
+            if (top == null) Display("No reactions yet this week. Go show some love.", 34, Brand.onHero)
             else {
                 Txt(r.topQuestion ?: "", 16, color = Brand.onHeroMuted)
-                Display("“${top.text}”", 36, Color.White)
+                Display("“${top.text}”", 36, Brand.onHero)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Avatar(top.uid, nameOf(top.uid), db.person(top.uid)?.photo, 36.dp)
-                    Txt("${nameOf(top.uid)} · ${top.reactions.size} reactions", 16, FontWeight.Bold, Color.White)
+                    Txt("${nameOf(top.uid)} · ${top.reactions.size} reactions", 16, FontWeight.Bold, Brand.onHero)
                 }
             }
         }
         3 -> {
-            AskIcon(Ico.Crown, Color.White, 56.dp)
+            AskIcon(Ico.Crown, Brand.onHero, 56.dp)
             val fav = r.favorite
-            if (fav == null) Display("The crown is up for grabs.", 34, Color.White)
+            if (fav == null) Display("The crown is up for grabs.", 34, Brand.onHero)
             else {
                 Label("Crowd favorite", Brand.onHeroMuted)
-                Display(nameOf(fav.first), 44, Color.White)
+                Display(nameOf(fav.first), 44, Brand.onHero)
                 Txt("${fav.second} reactions on their answers this week.", 17, color = Brand.onHeroMuted)
             }
         }
         4 -> {
-            AskIcon(Ico.Heart, Color.White, 56.dp, filled = true)
+            AskIcon(Ico.Heart, Brand.onHero, 56.dp, filled = true)
             Label("Your week", Brand.onHeroMuted)
-            Display("${r.received}", 96, Color.White)
-            Display("reactions on your answers.", 32, Color.White)
+            Display("${r.received}", 96, Brand.onHero)
+            Display("reactions on your answers.", 32, Brand.onHero)
             Txt("Same time next week. Don’t break the streak.", 17, color = Brand.onHeroMuted)
         }
         }
@@ -592,10 +618,10 @@ fun RecapScreen(groupId: String) {
     Box(Modifier.fillMaxSize().background(Brush.linearGradient(STORY_BACKGROUNDS[i % STORY_BACKGROUNDS.size]))) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                for (n in 0 until slideCount) Box(Modifier.weight(1f).height(3.dp).clip(CircleShape).background(if (n <= i) Color.White else Color.White.copy(alpha = 0.35f)))
+                for (n in 0 until slideCount) Box(Modifier.weight(1f).height(3.dp).clip(CircleShape).background(if (n <= i) Brand.onHero else Brand.onHero.copy(alpha = 0.35f)))
             }
             if (slideCount == 0) {
-                Display("Not enough this week for a recap yet.", 28, Color.White, Modifier.padding(28.dp), TextAlign.Center)
+                Display("Not enough this week for a recap yet.", 28, Brand.onHero, Modifier.padding(28.dp), TextAlign.Center)
             } else {
                 Column(
                     Modifier.weight(1f).fillMaxWidth().padding(horizontal = 28.dp).graphicsLayer { translationY = rise.value },
@@ -610,9 +636,9 @@ fun RecapScreen(groupId: String) {
         }
         Box(
             Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 24.dp, end = 12.dp).size(44.dp).clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.18f)).tap(label = "Close recap") { Nav.pop() },
+                .background(Brand.onHero.copy(alpha = 0.18f)).tap(label = "Close recap") { Nav.pop() },
             contentAlignment = Alignment.Center,
-        ) { AskIcon(Ico.Close, Color.White, 20.dp, 2.2f) }
+        ) { AskIcon(Ico.Close, Brand.onHero, 20.dp, 2.2f) }
     }
 }
 

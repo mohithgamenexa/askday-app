@@ -13,6 +13,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -172,7 +173,7 @@ fun AskCard(
     gap: Dp = 12.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(24.dp)
     Column(
         modifier
             .then(if (glow) Modifier.shadow(18.dp, shape, ambientColor = Brand.accent, spotColor = Brand.accent) else Modifier)
@@ -224,17 +225,17 @@ fun AskButton(
     onClick: () -> Unit,
 ) {
     val c = colors
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(20.dp)
     val fg = when (style) {
         BtnStyle.Primary -> c.btnFg
-        BtnStyle.Hero -> Color.White
+        BtnStyle.Hero -> Brand.onHero
         else -> c.ink
     }
     Row(
         modifier
             .fillMaxWidth()
             .height(58.dp)
-            .then(if (style == BtnStyle.Hero) Modifier.shadow(16.dp, shape, ambientColor = Brand.violet, spotColor = Brand.violet) else Modifier)
+            .then(if (style == BtnStyle.Hero) Modifier.shadow(12.dp, shape, ambientColor = Brand.accent, spotColor = Brand.accent) else Modifier)
             .clip(shape)
             .then(
                 when (style) {
@@ -257,7 +258,7 @@ fun AskButton(
 @Composable
 fun IconBtn(icon: Ico, label: String, solid: Boolean = false, size: Dp = 46.dp, onClick: () -> Unit) {
     val c = colors
-    val shape = RoundedCornerShape(16.dp)
+    val shape = CircleShape
     Box(
         Modifier
             .size(size)
@@ -276,7 +277,7 @@ fun BackBtn(onClick: () -> Unit) = IconBtn(Ico.Back, "Back", size = 44.dp, onCli
 
 @Composable
 fun Pill(text: String, bg: Color, fg: Color, modifier: Modifier = Modifier) {
-    Box(modifier.height(32.dp).clip(RoundedCornerShape(16.dp)).background(bg).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+    Box(modifier.height(32.dp).clip(CircleShape).background(bg).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
         Txt(text, 13, FontWeight.Bold, fg, maxLines = 1)
     }
 }
@@ -286,19 +287,18 @@ fun Pill(text: String, bg: Color, fg: Color, modifier: Modifier = Modifier) {
 fun <T> Segmented(options: List<Triple<T, String, Ico?>>, value: T, onChange: (T) -> Unit) {
     val c = colors
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.chip).padding(4.dp),
+        Modifier.fillMaxWidth().clip(CircleShape).background(c.surface).border(1.dp, c.line, CircleShape).padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         for ((id, label, icon) in options) {
             val active = id == value
-            val fg = if (active) c.ink else c.muted
+            val fg = if (active) c.btnFg else c.muted
             Row(
                 Modifier
                     .weight(1f)
                     .height(44.dp)
-                    .then(if (active) Modifier.shadow(4.dp, RoundedCornerShape(12.dp)) else Modifier)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(if (active) c.surface else Color.Transparent)
+                    .clip(CircleShape)
+                    .background(if (active) c.btnBg else Color.Transparent)
                     .tap(label = label) { onChange(id) },
                 horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
@@ -526,7 +526,7 @@ fun ErrorText(message: String?) {
 
 @Composable
 fun GradientBox(modifier: Modifier = Modifier, shape: Shape = RoundedCornerShape(28.dp), content: @Composable BoxScope.() -> Unit) {
-    Box(modifier.shadow(24.dp, shape, ambientColor = Brand.violet, spotColor = Brand.violet).clip(shape).background(Brand.hero), content = content)
+    Box(modifier.shadow(18.dp, shape, ambientColor = Brand.accent, spotColor = Brand.accent).clip(shape).background(Brand.hero), content = content)
 }
 
 @Composable
@@ -563,4 +563,60 @@ fun shortLeft(ms: Long): String {
     if (m < 60) return "${m}m"
     val h = m / 60
     return if (h >= 10) "${h}h" else "${h}h %02dm".format(m % 60)
+}
+
+// ------------------------------------------------------------ color tiles
+
+/** Pastel tile colors. Text on them is always dark, in light and dark mode. */
+object Tiles {
+    val mint = Color(0xFF9DF3DA)
+    val violet = Color(0xFFCBBEFF)
+    val lemon = Color(0xFFFFE883)
+    val coral = Color(0xFFFFC2A0)
+    val blue = Color(0xFFA8DDFF)
+    val pink = Color(0xFFFFB3CC)
+}
+
+class TileSpec(val title: String, val sub: String?, val icon: Ico, val bg: Color, val selected: Boolean = false, val wide: Boolean = false, val onClick: () -> Unit)
+
+/** A colored tile with an icon, a title and a short line under it. */
+@Composable
+fun ColorTile(t: TileSpec, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(22.dp)
+    Column(
+        modifier.clip(shape).background(t.bg)
+            .then(if (t.selected) Modifier.border(2.5.dp, Brand.onHero, shape) else Modifier)
+            .tap(label = t.title, scaleTo = 0.97f, onClick = t.onClick)
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.55f)), contentAlignment = Alignment.Center) {
+            AskIcon(t.icon, Brand.onHero, 18.dp)
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Txt(t.title, 15, FontWeight.Bold, Brand.onHero, maxLines = 1)
+            if (t.sub != null) Txt(t.sub, 12, color = Brand.onHeroMuted, maxLines = 2)
+        }
+    }
+}
+
+/** Tiles two to a row; a wide tile takes a whole row. */
+@Composable
+fun TileGrid(tiles: List<TileSpec>) {
+    val rows = mutableListOf<List<TileSpec>>()
+    var pending: TileSpec? = null
+    for (t in tiles) {
+        if (t.wide) { pending?.let { rows += listOf(it); pending = null }; rows += listOf(t) }
+        else if (pending == null) pending = t
+        else { rows += listOf(pending!!, t); pending = null }
+    }
+    pending?.let { rows += listOf(it) }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        for (row in rows) {
+            Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                for (t in row) ColorTile(t, Modifier.weight(1f).fillMaxHeight())
+                if (row.size == 1 && !row[0].wide) Box(Modifier.weight(1f))
+            }
+        }
+    }
 }

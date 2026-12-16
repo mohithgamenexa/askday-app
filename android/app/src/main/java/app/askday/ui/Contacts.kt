@@ -107,7 +107,7 @@ fun ContactsList(compact: Boolean = false) {
     if (!granted) {
         AskCard(gap = 12.dp) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                GradientBox(Modifier.size(44.dp), RoundedCornerShape(14.dp)) { AskIcon(Ico.Groups, androidx.compose.ui.graphics.Color.White, 22.dp, modifier = Modifier.align(Alignment.Center)) }
+                GradientBox(Modifier.size(44.dp), RoundedCornerShape(14.dp)) { AskIcon(Ico.Groups, Brand.onHero, 22.dp, modifier = Modifier.align(Alignment.Center)) }
                 Column(Modifier.weight(1f)) {
                     Txt("Find your friends in contacts", 15, FontWeight.Bold)
                     Txt("See your contacts here and invite them in one tap. Your contacts stay on your phone.", 13, color = c.muted, lineHeight = 18.sp)
